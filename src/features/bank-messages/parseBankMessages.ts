@@ -23,7 +23,7 @@ const PATTERNS: Pattern[] = [
   {
     type: "expense",
     regex: new RegExp(
-      String.raw`BM\s+card\s+\**\d+\s+now\s+Debited\s+by\s+${AMOUNT}\s*EGP\s+at\s+(?<party>.+?)\s+on\s+(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{4})(?:\s*,\s*available\s+now\s+EGP\s*[\d,]+(?:\.\d+)?)?`,
+      String.raw`BM\s+card\s+\**\d+\s+now\s+Debited\s+by\s+${AMOUNT}\s*EGP\s+(?:at|on)\s+(?<party>.+?)\s+on\s+(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{4})(?:\s*,\s*available\s+now\s+EGP\s*[\d,]+(?:\.\d+)?)?`,
       "gis",
     ),
   },
@@ -63,6 +63,10 @@ const createId = (message: string) => {
   return `sms-${(4294967296 * (2097151 & b) + (a >>> 0)).toString(36)}`;
 };
 
+/** ATM messages repeat the machine name: "ATM1   ATM1" becomes "ATM1". */
+const cleanParty = (party: string) =>
+  party.replace(/\s+/g, " ").trim().replace(/^(.+) \1$/, "$1");
+
 const toIsoDate = (year: string, month: string, day: string) => {
   const iso = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   const date = new Date(`${iso}T00:00:00Z`);
@@ -91,7 +95,7 @@ export function parseBankMessages(input: string): ParseResult {
         type,
         amount,
         date,
-        note: groups.party.replace(/\s+/g, " ").trim(),
+        note: cleanParty(groups.party),
       });
       return "";
     });

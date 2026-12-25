@@ -2,7 +2,8 @@ import type { Transaction } from "../../types";
 import type { BankTransaction } from "./parseBankMessages";
 
 const KEYWORDS: [RegExp, string][] = [
-  [/didi|uber|careem|indrive|swvl|metro/i, "Transport"],
+  [/\bATM/i, "Cash"],
+  [/didi|uber|careem|indrive|swvl|metro|station|petrol|fuel/i, "Transport"],
   [/cinema/i, "Entertainment"],
   [/carrefour|spinneys|seoudi|hyperone|kazyon|market/i, "Groceries"],
   [/talabat|elmenus|restaurant|cafe|coffee|pizza|burger/i, "Food"],

@@ -27,6 +27,17 @@ describe("parseBankMessages", () => {
     });
   });
 
+  it("reads an ATM withdrawal", () => {
+    const { found, unread } = parseBankMessages(
+      "Thank you for using BM Card ***0000  now debited by  500.00 EGP on ABC-ATM0001      ABC-ATM0001 on 06/03/2026, available now EGP 900.10.For more account info join https://example.com/online",
+    );
+    expect(found).toMatchObject([
+      { type: "expense", amount: 500, date: "2026-03-06", note: "ABC-ATM0001" },
+    ]);
+    expect(unread).toEqual([]);
+    expect(suggestCategory(found[0], [])).toBe("Cash");
+  });
+
   it("reads an incoming transfer", () => {
     expect(parseBankMessages(transfer)).toMatchObject({
       found: [
