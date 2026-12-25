@@ -9,9 +9,6 @@ import {
 } from "../lib/backup";
 import { downloadFile } from "../lib/download";
 
-const button =
-  "min-h-10 rounded-lg border border-line-strong px-3 text-sm font-semibold text-brand hover:bg-page";
-
 const count = (n: number, noun: string) =>
   n === 0 ? "" : `${n} ${noun}${n === 1 ? "" : "s"}`;
 
@@ -69,25 +66,19 @@ export function DataBackup() {
   };
 
   return (
-    <section
-      aria-labelledby="backup-heading"
-      className="rounded-2xl border border-line bg-surface p-5"
-    >
-      <h2 id="backup-heading" className="text-base font-semibold">
-        Backup
-      </h2>
-      <p className="mt-1 text-sm text-muted">
+    <div>
+      <p className="text-muted">
         Your data lives only in this browser. Restoring adds what is missing and
         never removes anything.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={download} className={button}>
+        <button type="button" onClick={download} className="btn btn-quiet">
           Download backup
         </button>
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
-          className={button}
+          className="btn btn-quiet"
         >
           Restore backup
         </button>
@@ -108,6 +99,6 @@ export function DataBackup() {
           {message.text}
         </p>
       )}
-    </section>
+    </div>
   );
 }

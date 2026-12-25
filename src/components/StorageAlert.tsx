@@ -15,7 +15,7 @@ export function StorageAlert({
         <button
           type="button"
           onClick={onReset}
-          className="min-h-10 rounded-lg border border-expense px-3 font-semibold"
+          className="min-h-11 rounded-lg border border-expense px-3 font-medium"
         >
           Replace unreadable saved data
         </button>

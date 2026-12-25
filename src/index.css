@@ -1,38 +1,51 @@
 @import "tailwindcss";
+@import "@fontsource-variable/readex-pro";
 
 /* Every color has a light and a dark value; color-scheme picks one. */
 @theme {
-  --color-page: light-dark(#f5f6f3, #101614);
-  --color-surface: light-dark(#ffffff, #19211e);
-  --color-ink: light-dark(#14201b, #e8eeea);
-  --color-muted: light-dark(#55615b, #a9b5af);
-  --color-faint: light-dark(#66736d, #93a099);
-  --color-line: light-dark(#e3e6e1, #2a3430);
-  --color-line-soft: light-dark(#eef0ec, #252e2a);
-  --color-line-strong: light-dark(#cbd1cb, #3d4943);
-  --color-brand: light-dark(#0f6e8c, #5db8d6);
-  --color-brand-hover: light-dark(#094d63, #8fd0e6);
-  --color-brand-soft: light-dark(#e6f1f4, #17343e);
-  --color-brand-fill: light-dark(#0f6e8c, #0f6e8c);
-  --color-brand-fill-hover: light-dark(#094d63, #0b5a73);
-  --color-income: light-dark(#2f7f68, #4fa88c);
-  --color-income-ink: light-dark(#2f7f68, #7cc9af);
-  --color-income-soft: light-dark(#eef6f2, #1a2e27);
-  --color-expense: light-dark(#d97745, #e08a5c);
-  --color-expense-ink: light-dark(#9a4a06, #f0a177);
-  --color-expense-soft: light-dark(#fff4ed, #33231a);
-  --color-info: light-dark(#5576a4, #7e9fcc);
-  --color-info-soft: light-dark(#f4f7fa, #1c2733);
-  --color-good: light-dark(#18794e, #6fcf9f);
-  --color-danger: light-dark(#b42318, #ff9a8f);
-  --color-toast: light-dark(#14201b, #33403a);
+  --font-sans: "Readex Pro Variable", system-ui, sans-serif;
+
+  --color-page: light-dark(#ffffff, #0b1618);
+  --color-surface: light-dark(#ffffff, #122124);
+  --color-sunk: light-dark(#eef4f3, #16282b);
+  --color-ink: light-dark(#0c2226, #e6f0ef);
+  --color-muted: light-dark(#46605f, #a8bbb9);
+  --color-faint: light-dark(#5c7371, #8ba19f);
+  --color-line: light-dark(#dfe8e6, #1f3336);
+  --color-line-strong: light-dark(#8fa5a3, #4d6769);
+
+  --color-brand: light-dark(#0b5c63, #74cbcd);
+  --color-brand-fill: light-dark(#0b5c63, #12727a);
+  --color-brand-fill-hover: light-dark(#08474d, #0f626a);
+  --color-brand-soft: light-dark(#dcefed, #17383b);
+
+  /* Chart pair, checked for color-blind separation on both page colors. */
+  --color-income: light-dark(#008a7c, #0fa396);
+  --color-expense: light-dark(#e4572e, #e8694a);
+
+  --color-income-ink: light-dark(#00695f, #5fd0c4);
+  --color-expense-ink: light-dark(#a33a14, #f5a288);
+  --color-expense-soft: light-dark(#fdeee8, #35201a);
+  --color-warn: light-dark(#b26a00, #e0a13c);
+  --color-danger: light-dark(#b42318, #ff8f82);
+
+  /* The hero stays dark in both themes, so its text is always light. */
+  --color-hero: light-dark(#0b4f56, #0d3a40);
+  --color-hero-pattern: light-dark(#17666d, #164c53);
+  --color-hero-soft: #b9dcda;
+
+  --animate-sheet: sheet 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes sheet {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
 }
 
 :root {
   color-scheme: light dark;
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
   color: var(--color-ink);
   background: var(--color-page);
   font-synthesis: none;
@@ -58,11 +71,86 @@ body {
 
 button,
 select,
-input {
+input,
+textarea {
   font: inherit;
 }
 
 button,
-select {
+select,
+summary {
   cursor: pointer;
+}
+
+option {
+  color: var(--color-ink);
+  background: var(--color-surface);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-expense);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@utility field {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  padding-inline: 0.875rem;
+  /* Below 16px, phones zoom in when a field is focused. */
+  font-size: 1rem;
+}
+
+@utility field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+@utility btn {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  padding-inline: 1.125rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+@utility btn-primary {
+  background: var(--color-brand-fill);
+  color: white;
+
+  &:hover:not(:disabled) {
+    background: var(--color-brand-fill-hover);
+  }
+}
+
+@utility btn-quiet {
+  background: var(--color-sunk);
+  color: var(--color-ink);
+
+  &:hover:not(:disabled) {
+    background: var(--color-brand-soft);
+  }
 }

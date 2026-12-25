@@ -12,12 +12,13 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource-variable/readex-pro": "^6.0.0",
     "@hookform/resolvers": "^7.0.1",
     "@tailwindcss/vite": "^4.3.4",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.91.0",
-    "recharts": "^3.10.1",
     "tailwindcss": "^4.3.4",
     "zod": "^4.6.7"
   },

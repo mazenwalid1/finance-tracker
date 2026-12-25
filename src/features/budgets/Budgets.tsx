@@ -5,8 +5,13 @@ import { StorageAlert } from "../../components/StorageAlert";
 import { useTransactions } from "../../context/transactions-context";
 import { amountSchema } from "../../lib/amount";
 import { getCategories, matchCategory } from "../../lib/categories";
-import { formatMoney, formatMonth } from "../../lib/format";
-import { getBudgetStatuses, type BudgetStatus } from "./budgetCalculations";
+import { formatMonth } from "../../lib/format";
+import {
+  getMonthKey,
+  getMonthOptions,
+} from "../analytics/utils/financeCalculations";
+import { BudgetRow } from "./BudgetRow";
+import { getBudgetStatuses } from "./budgetCalculations";
 import { useBudgets } from "./budgets-context";
 
 const schema = z.object({
@@ -16,62 +21,13 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-const getTone = (percentage: number) => {
-  if (percentage > 100) return { bar: "bg-danger", text: "text-danger" };
-  if (percentage >= 80) return { bar: "bg-expense", text: "text-expense-ink" };
-  return { bar: "bg-income", text: "text-muted" };
-};
-
-function BudgetRow({
-  budget,
-  onRemove,
+export function Budgets({
+  month,
+  onMonthChange,
 }: {
-  budget: BudgetStatus;
-  onRemove: () => void;
+  month: string;
+  onMonthChange: (month: string) => void;
 }) {
-  const { category, amount, spent, remaining, percentage } = budget;
-  const tone = getTone(percentage);
-
-  return (
-    <li>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
-        <span className="font-semibold">{category}</span>
-        <span className="flex items-center text-muted">
-          {formatMoney(spent)} of {formatMoney(amount)}
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label={`Remove ${category} budget`}
-            className="ml-1 min-h-10 px-2 hover:text-expense-ink"
-          >
-            ✕
-          </button>
-        </span>
-      </div>
-      <div
-        role="progressbar"
-        aria-label={`${category} budget used`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.min(Math.round(percentage), 100)}
-        aria-valuetext={`${Math.round(percentage)}% used`}
-        className="h-2 overflow-hidden rounded-full bg-line-soft"
-      >
-        <div
-          className={`h-full rounded-full ${tone.bar}`}
-          style={{ width: `${Math.min(percentage, 100)}%` }}
-        />
-      </div>
-      <p className={`mt-1 text-xs ${tone.text}`}>
-        {remaining < 0
-          ? `Over budget by ${formatMoney(-remaining)}`
-          : `${formatMoney(remaining)} left`}
-      </p>
-    </li>
-  );
-}
-
-export function Budgets({ month }: { month: string }) {
   const { transactions } = useTransactions();
   const {
     budgets,
@@ -104,23 +60,30 @@ export function Budgets({ month }: { month: string }) {
     reset();
   };
 
-  const field =
-    "min-h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm font-normal";
-  const label = "flex flex-1 basis-40 flex-col gap-1 text-xs font-medium text-muted";
-  const error = "text-xs text-expense-ink";
+  const error = "text-sm text-expense-ink";
 
   return (
-    <section
-      aria-labelledby="budgets-heading"
-      className="rounded-2xl border border-line bg-surface p-5"
-    >
-      <h2 id="budgets-heading" className="text-base font-semibold">
-        Monthly budgets
-      </h2>
-      <p className="mt-1 text-xs text-faint">{formatMonth(month)}</p>
+    <div className="px-5 py-6 sm:px-8 lg:px-0 lg:py-4">
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold">Budgets</h1>
+        <select
+          aria-label="Month"
+          value={month}
+          onChange={(event) => onMonthChange(event.target.value)}
+          className="field w-auto!"
+        >
+          {getMonthOptions(transactions, getMonthKey(new Date())).map(
+            (item) => (
+              <option key={item} value={item}>
+                {formatMonth(item)}
+              </option>
+            ),
+          )}
+        </select>
+      </div>
 
       {storageError && (
-        <div className="mt-4">
+        <div className="mb-6">
           <StorageAlert
             message={storageError}
             onReset={canResetStorage ? clearUnreadableStorage : undefined}
@@ -129,11 +92,12 @@ export function Budgets({ month }: { month: string }) {
       )}
 
       {statuses.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">
-          Set a monthly limit for a category to see how much is left.
+        <p className="max-w-prose text-muted">
+          Pick a category you want to keep an eye on and set a limit. The same
+          limit applies every month.
         </p>
       ) : (
-        <ul className="mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
+        <ul className="grid gap-x-14 gap-y-7 lg:grid-cols-2">
           {statuses.map((budget) => (
             <BudgetRow
               key={budget.category}
@@ -147,14 +111,14 @@ export function Budgets({ month }: { month: string }) {
       <form
         noValidate
         onSubmit={handleSubmit(onSubmit)}
-        className="mt-5 flex max-w-2xl flex-wrap items-start gap-3 border-t border-line-soft pt-4"
+        className="mt-10 grid max-w-2xl items-start gap-4 rounded-2xl bg-sunk p-5 sm:grid-cols-[1fr_1fr_auto]"
       >
-        <label className={label}>
+        <label className="field-label">
           Budget category
           <input
             list="budget-category-suggestions"
             autoComplete="off"
-            className={field}
+            className="field"
             {...register("category")}
           />
           <datalist id="budget-category-suggestions">
@@ -166,14 +130,14 @@ export function Budgets({ month }: { month: string }) {
             <span className={error}>{errors.category.message}</span>
           )}
         </label>
-        <label className={label}>
+        <label className="field-label">
           Monthly limit
           <input
             type="number"
             inputMode="decimal"
             step="0.01"
             min="0"
-            className={field}
+            className="field"
             {...register("amount", { valueAsNumber: true })}
           />
           {errors.amount && (
@@ -182,11 +146,11 @@ export function Budgets({ month }: { month: string }) {
         </label>
         <button
           type="submit"
-          className="mt-5 min-h-10 rounded-lg bg-brand-fill px-4 text-sm font-semibold text-white hover:bg-brand-fill-hover"
+          className="btn btn-primary sm:mt-[1.6875rem]"
         >
           Save budget
         </button>
       </form>
-    </section>
+    </div>
   );
 }

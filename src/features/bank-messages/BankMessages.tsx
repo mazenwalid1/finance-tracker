@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useState } from "react";
 import { useTransactions } from "../../context/transactions-context";
 import { getMissingTransactions } from "../../lib/backup";
@@ -52,14 +53,8 @@ export function BankMessages() {
   };
 
   return (
-    <section
-      aria-labelledby="bank-messages-heading"
-      className="rounded-2xl border border-line bg-surface p-5"
-    >
-      <h2 id="bank-messages-heading" className="text-base font-semibold">
-        Add from bank messages
-      </h2>
-      <p className="mt-1 text-sm text-muted">
+    <div>
+      <p className="text-sm text-muted">
         Paste one or more Banque Misr messages. They are read on this device and
         are not sent anywhere.
       </p>
@@ -69,13 +64,13 @@ export function BankMessages() {
         rows={4}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="mt-4 w-full rounded-lg border border-line-strong bg-surface p-3 text-sm"
+        className="field mt-3 py-3"
       />
       <button
         type="button"
         onClick={read}
         disabled={!text.trim()}
-        className="mt-2 min-h-10 rounded-lg border border-line-strong px-3 text-sm font-semibold text-brand hover:bg-page disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn btn-primary mt-2"
       >
         Read messages
       </button>
@@ -105,20 +100,20 @@ export function BankMessages() {
 
       {review.length > 0 && (
         <>
-          <ul className="mt-4 divide-y divide-line-soft">
+          <ul className="mt-4 divide-y divide-line-strong/40">
             {review.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-wrap items-center gap-3 py-3 text-sm"
+                className="flex flex-wrap items-center gap-3 py-3"
               >
                 <div className="min-w-0 flex-1 basis-40">
-                  <p dir="auto" className="truncate text-left font-semibold">
+                  <p dir="auto" className="truncate text-left font-medium">
                     {item.note}
                   </p>
-                  <p className="text-xs text-faint">{formatDate(item.date)}</p>
+                  <p className="text-sm text-muted">{formatDate(item.date)}</p>
                 </div>
                 <span
-                  className={`font-bold ${item.type === "income" ? "text-income-ink" : "text-expense-ink"}`}
+                  className={`font-medium ${item.type === "income" ? "text-income-ink" : ""}`}
                 >
                   {item.type === "income" ? "+" : "-"}
                   {formatMoney(item.amount)}
@@ -137,7 +132,7 @@ export function BankMessages() {
                       ),
                     )
                   }
-                  className="min-h-10 w-36 rounded-lg border border-line-strong bg-surface px-3"
+                  className="field w-40!"
                 />
                 <button
                   type="button"
@@ -147,9 +142,9 @@ export function BankMessages() {
                       prev.filter((other) => other.id !== item.id),
                     )
                   }
-                  className="min-h-10 px-2 text-muted hover:text-expense-ink"
+                  className="flex size-11 items-center justify-center rounded-xl text-muted hover:bg-surface"
                 >
-                  ✕
+                  <X size={18} aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -162,12 +157,12 @@ export function BankMessages() {
           <button
             type="button"
             onClick={save}
-            className="mt-2 min-h-10 rounded-lg bg-brand-fill px-4 text-sm font-semibold text-white hover:bg-brand-fill-hover"
+            className="btn btn-primary mt-2"
           >
             Add {count(review.length, "transaction")}
           </button>
         </>
       )}
-    </section>
+    </div>
   );
 }

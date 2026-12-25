@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "./App";
@@ -24,6 +24,12 @@ const rent: Transaction = {
   date: "2026-02-01",
 };
 
+const open = (view: string) =>
+  act(() => {
+    location.hash = view;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+
 const saved = () => JSON.parse(localStorage.getItem("transactions") ?? "null");
 
 describe("App", () => {
@@ -31,13 +37,14 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
 
-    await user.click(screen.getByRole("button", { name: "+ Add transaction" }));
+    await user.click(screen.getByRole("button", { name: "Add transaction" }));
     await user.type(screen.getByLabelText("Amount"), "125.50");
     await user.type(screen.getByPlaceholderText("Food"), "Groceries");
     await user.click(screen.getByRole("button", { name: "Save transaction" }));
 
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("Groceries")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^Edit\s*Groceries/ }),
+    ).toBeInTheDocument();
     expect(saved()).toMatchObject([
       { type: "expense", amount: 125.5, category: "Groceries" },
     ]);
@@ -47,7 +54,7 @@ describe("App", () => {
     const user = userEvent.setup();
     renderApp();
 
-    await user.click(screen.getByRole("button", { name: "+ Add transaction" }));
+    await user.click(screen.getByRole("button", { name: "Add transaction" }));
     await user.click(screen.getByRole("button", { name: "Save transaction" }));
 
     expect(await screen.findByText("Enter an amount")).toBeInTheDocument();
@@ -59,7 +66,7 @@ describe("App", () => {
     localStorage.setItem("transactions", JSON.stringify([rent]));
     renderApp();
 
-    await user.click(screen.getByRole("button", { name: "Edit Rent" }));
+    await user.click(screen.getByRole("button", { name: /^Edit\s*Rent/ }));
     const amount = screen.getByLabelText("Amount");
     expect(amount).toHaveValue(900);
     await user.clear(amount);
@@ -75,7 +82,8 @@ describe("App", () => {
     localStorage.setItem("transactions", JSON.stringify([rent]));
     renderApp();
 
-    await user.click(screen.getByRole("button", { name: "Delete Rent" }));
+    await user.click(screen.getByRole("button", { name: /^Edit\s*Rent/ }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(saved()).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(saved()).toEqual([rent]);
@@ -86,7 +94,7 @@ describe("App", () => {
     localStorage.setItem("transactions", JSON.stringify([rent]));
     renderApp();
 
-    await user.click(screen.getByRole("button", { name: "+ Add transaction" }));
+    await user.click(screen.getByRole("button", { name: "Add transaction" }));
     await user.type(screen.getByLabelText("Amount"), "5.123");
     await user.type(screen.getByPlaceholderText("Food"), " rent ");
     await user.click(screen.getByRole("button", { name: "Save transaction" }));
@@ -104,7 +112,8 @@ describe("App", () => {
     localStorage.setItem("transactions", JSON.stringify([rent, salary]));
     renderApp();
 
-    await user.selectOptions(screen.getByLabelText("Type"), "income");
+    open("activity");
+    await user.click(screen.getByRole("button", { name: "Came in" }));
     expect(screen.getByText(/^1 of 2 shown/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByText(/^2 of 2 shown/)).toBeVisible();
@@ -117,6 +126,7 @@ describe("App", () => {
     localStorage.setItem("transactions", JSON.stringify([{ ...rent, date }]));
     renderApp();
 
+    open("budgets");
     const setBudget = async (amount: string) => {
       await user.type(screen.getByLabelText("Budget category"), "rent");
       // user-event does not notice form resets, so clear the field first.
@@ -141,6 +151,7 @@ describe("App", () => {
       "Thank you for using BM card ***0000 now Debited by 75.50 EGP at SAMPLE SHOP on 05/03/2026 ,available now EGP 900.10";
     renderApp();
 
+    open("activity");
     const paste = async () => {
       await user.click(screen.getByLabelText("Bank messages"));
       await user.paste(sms);
@@ -161,9 +172,28 @@ describe("App", () => {
     expect(saved()).toHaveLength(1);
   });
 
+  it("opens a category from Home with the month filled in", async () => {
+    const user = userEvent.setup();
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify([
+        { ...rent, date: `${month}-01` },
+        { ...rent, id: "old", date: "2020-01-01" },
+      ]),
+    );
+    renderApp();
+
+    await user.click(screen.getByRole("button", { name: /^Rent.*100%/ }));
+    expect(await screen.findByText(/^1 of 2 shown/)).toBeVisible();
+    expect(screen.getByLabelText("Category")).toHaveValue("Rent");
+  });
+
   it("remembers the chosen theme", async () => {
     const user = userEvent.setup();
     renderApp();
+    open("settings");
     const root = document.documentElement;
 
     await user.selectOptions(screen.getByLabelText("Theme"), "dark");
@@ -182,7 +212,9 @@ describe("App", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: "transactions" }));
     });
 
-    expect(within(screen.getByRole("table")).getByText("Rent")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /^Edit\s*Rent/ }),
+    ).toBeVisible();
   });
 
   it("restores a backup without removing or repeating anything", async () => {
@@ -191,6 +223,7 @@ describe("App", () => {
     localStorage.setItem("transactions", JSON.stringify([rent]));
     renderApp();
 
+    open("settings");
     const file = new File(
       [createBackup({
           transactions: [rent, food],
