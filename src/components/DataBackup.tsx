@@ -1,5 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useTransactions } from "../context/transactions-context";
+import { getMissingBudgets } from "../features/budgets/budgetCalculations";
+import { useBudgets } from "../features/budgets/budgets-context";
 import {
   createBackup,
   getMissingTransactions,
@@ -10,8 +12,12 @@ import { downloadFile } from "../lib/download";
 const button =
   "min-h-10 rounded-lg border border-[#CBD1CB] px-3 text-sm font-semibold text-[#0F6E8C] hover:bg-[#F5F6F3]";
 
+const count = (n: number, noun: string) =>
+  n === 0 ? "" : `${n} ${noun}${n === 1 ? "" : "s"}`;
+
 export function DataBackup() {
   const { transactions, restore } = useTransactions();
+  const { budgets, restore: restoreBudgets } = useBudgets();
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{
     text: string;
@@ -21,7 +27,7 @@ export function DataBackup() {
   const download = () => {
     downloadFile(
       "finance-tracker-backup.json",
-      createBackup({ transactions }),
+      createBackup({ transactions, budgets }),
       "application/json",
     );
     setMessage({ text: "Backup download started.", error: false });
@@ -34,13 +40,20 @@ export function DataBackup() {
 
     try {
       const backup = parseBackup(await file.text());
-      const missing = getMissingTransactions(transactions, backup.transactions);
+      const restored = [
+        count(
+          getMissingTransactions(transactions, backup.transactions).length,
+          "transaction",
+        ),
+        count(getMissingBudgets(budgets, backup.budgets).length, "budget"),
+      ].filter(Boolean);
       restore(backup.transactions);
+      restoreBudgets(backup.budgets);
       setMessage({
         text:
-          missing.length === 0
+          restored.length === 0
             ? "Everything in this backup is already here."
-            : `Restored ${missing.length} ${missing.length === 1 ? "transaction" : "transactions"}.`,
+            : `Restored ${restored.join(" and ")}.`,
         error: false,
       });
     } catch (error) {

@@ -3,13 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "./App";
 import { TransactionsProvider } from "./context/TransactionsContext";
+import { BudgetsProvider } from "./features/budgets/BudgetsProvider";
 import { createBackup } from "./lib/backup";
 import type { Transaction } from "./types";
 
 const renderApp = () =>
   render(
     <TransactionsProvider>
-      <App />
+      <BudgetsProvider>
+        <App />
+      </BudgetsProvider>
     </TransactionsProvider>,
   );
 
@@ -107,6 +110,31 @@ describe("App", () => {
     expect(screen.getByText(/^2 of 2 shown/)).toBeVisible();
   });
 
+  it("sets, changes and removes a budget", async () => {
+    const user = userEvent.setup();
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    localStorage.setItem("transactions", JSON.stringify([{ ...rent, date }]));
+    renderApp();
+
+    const setBudget = async (amount: string) => {
+      await user.type(screen.getByLabelText("Budget category"), "rent");
+      // user-event does not notice form resets, so clear the field first.
+      await user.clear(screen.getByLabelText("Monthly limit"));
+      await user.type(screen.getByLabelText("Monthly limit"), amount);
+      await user.click(screen.getByRole("button", { name: "Save budget" }));
+    };
+
+    await setBudget("1000");
+    expect(await screen.findByText(/100\.00 left/)).toBeVisible();
+    await setBudget("800");
+    expect(await screen.findByText(/Over budget by .*100\.00/)).toBeVisible();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Remove Rent budget" }));
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
   it("picks up changes saved by another tab", () => {
     renderApp();
     localStorage.setItem("transactions", JSON.stringify([rent]));
@@ -124,13 +152,16 @@ describe("App", () => {
     renderApp();
 
     const file = new File(
-      [createBackup({ transactions: [rent, food] })],
+      [createBackup({
+          transactions: [rent, food],
+          budgets: [{ category: "Food", amount: 50 }],
+        })],
       "backup.json",
       { type: "application/json" },
     );
     await user.upload(screen.getByLabelText("Backup file"), file);
 
-    expect(await screen.findByText("Restored 1 transaction.")).toBeVisible();
+    expect(await screen.findByText("Restored 1 transaction and 1 budget.")).toBeVisible();
     expect(saved()).toEqual([food, rent]);
   });
 

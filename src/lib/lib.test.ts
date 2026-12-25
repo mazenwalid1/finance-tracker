@@ -14,8 +14,23 @@ const transaction: Transaction = {
 
 describe("backup", () => {
   it("round-trips transactions", () => {
-    const backup = { transactions: [transaction] };
+    const backup = {
+      transactions: [transaction],
+      budgets: [{ category: "Food", amount: 100 }],
+    };
     expect(parseBackup(createBackup(backup))).toEqual(backup);
+  });
+
+  it("reads backups made before budgets existed", () => {
+    const old = JSON.stringify({
+      app: "finance-tracker",
+      version: 1,
+      transactions: [transaction],
+    });
+    expect(parseBackup(old)).toEqual({
+      transactions: [transaction],
+      budgets: [],
+    });
   });
 
   it.each([
@@ -27,11 +42,11 @@ describe("backup", () => {
       "different version",
     ],
     [
-      createBackup({ transactions: [{ ...transaction, date: "2026-02-31" }] }),
+      createBackup({ transactions: [{ ...transaction, date: "2026-02-31" }], budgets: [] }),
       "damaged",
     ],
     [
-      createBackup({ transactions: [{ ...transaction, amount: -1 }] }),
+      createBackup({ transactions: [{ ...transaction, amount: -1 }], budgets: [] }),
       "damaged",
     ],
   ])("rejects %s", (text, message) => {

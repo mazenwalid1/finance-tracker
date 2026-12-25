@@ -1,10 +1,11 @@
-import type { Transaction } from "../types";
+import { isBudgetList } from "../features/budgets/budgetCalculations";
+import type { Budget, Transaction } from "../types";
 import { isTransactionList } from "./transactions";
 
 const APP = "finance-tracker";
 const VERSION = 1;
 
-export type Backup = { transactions: Transaction[] };
+export type Backup = { transactions: Transaction[]; budgets: Budget[] };
 
 export const createBackup = (backup: Backup, now = new Date()) =>
   JSON.stringify(
@@ -43,7 +44,12 @@ export function parseBackup(text: string): Backup {
   ) {
     throw new Error("This backup contains damaged transactions.");
   }
-  return { transactions: file.transactions };
+  // Backups made before budgets existed do not have this field.
+  const budgets = file.budgets ?? [];
+  if (!isBudgetList(budgets)) {
+    throw new Error("This backup contains damaged budgets.");
+  }
+  return { transactions: file.transactions, budgets };
 }
 
 /** Incoming transactions that are not already saved. */

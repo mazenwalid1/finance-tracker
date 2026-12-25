@@ -29,7 +29,7 @@ function readStorage<T>(
       return {
         value: initial,
         error:
-          "Saved transactions are unreadable. They have not been overwritten, and changes are not being saved.",
+          `Saved ${key} are unreadable. They have not been overwritten, and changes are not being saved.`,
         canPersist: false,
         canReset: true,
       };
@@ -40,14 +40,14 @@ function readStorage<T>(
     return {
       value: initial,
       error:
-        "Saved transactions could not be read. They have not been overwritten, and changes are not being saved.",
+        `Saved ${key} could not be read. They have not been overwritten, and changes are not being saved.`,
       canPersist: false,
       canReset: true,
     };
   }
 }
 
-/** `initial` and `isValid` must be stable references. */
+/** `key` also names the data in messages. `initial` and `isValid` must be stable references. */
 export function useLocalStorage<T>(
   key: string,
   initial: T,
@@ -114,7 +114,7 @@ export function useLocalStorage<T>(
       } catch {
         nextState = {
           ...nextState,
-          error: "Current transactions could not be saved to this browser.",
+          error: `Current ${key} could not be saved to this browser.`,
         };
       }
       stateRef.current = nextState;
@@ -122,7 +122,7 @@ export function useLocalStorage<T>(
     } catch {
       const nextState = {
         ...current,
-        error: "Unreadable saved transactions could not be cleared.",
+        error: `Unreadable saved ${key} could not be cleared.`,
       };
       stateRef.current = nextState;
       setState(nextState);
