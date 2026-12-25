@@ -12,6 +12,8 @@ const applyTheme = (theme: Theme) => {
   if (theme === "system") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
 
+  window.dispatchEvent(new Event("themechange"));
+
   try {
     if (theme === "system") localStorage.removeItem("theme");
     else localStorage.setItem("theme", theme);

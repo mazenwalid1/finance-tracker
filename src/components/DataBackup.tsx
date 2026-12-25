@@ -21,13 +21,21 @@ export function DataBackup() {
     error: boolean;
   } | null>(null);
 
-  const download = () => {
-    downloadFile(
-      "finance-tracker-backup.json",
-      createBackup({ transactions, budgets }),
-      "application/json",
-    );
-    setMessage({ text: "Backup download started.", error: false });
+  const download = async () => {
+    try {
+      const saved = await downloadFile(
+        "finance-tracker-backup.json",
+        createBackup({ transactions, budgets }),
+        "application/json",
+      );
+      if (saved) setMessage({ text: "Backup is ready.", error: false });
+    } catch (error) {
+      console.error("Failed to create a backup.", error);
+      setMessage({
+        text: "Could not create the backup. Please try again.",
+        error: true,
+      });
+    }
   };
 
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -68,12 +76,12 @@ export function DataBackup() {
   return (
     <div>
       <p className="text-muted">
-        Your data lives only in this browser. Restoring adds what is missing and
+        Your data lives only on this device. Restoring adds what is missing and
         never removes anything.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={download} className="btn btn-quiet">
-          Download backup
+          Save backup
         </button>
         <button
           type="button"

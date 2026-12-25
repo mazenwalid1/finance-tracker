@@ -88,7 +88,7 @@ export function useLocalStorage<T>(
       } catch {
         nextState = {
           ...nextState,
-          error: "Changes could not be saved to this browser.",
+          error: "Changes could not be saved to this device.",
           canReset: false,
         };
       }
@@ -114,7 +114,7 @@ export function useLocalStorage<T>(
       } catch {
         nextState = {
           ...nextState,
-          error: `Current ${key} could not be saved to this browser.`,
+          error: `Current ${key} could not be saved to this device.`,
         };
       }
       stateRef.current = nextState;

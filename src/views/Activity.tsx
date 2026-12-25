@@ -92,14 +92,14 @@ export function Activity({
     setDateTo("");
   };
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     try {
-      downloadFile(
+      const saved = await downloadFile(
         "finance-tracker-transactions.csv",
         createCsv(filtered),
         "text/csv;charset=utf-8",
       );
-      setExportMessage({ text: "CSV download started.", error: false });
+      if (saved) setExportMessage({ text: "CSV is ready.", error: false });
     } catch (error) {
       console.error("Failed to export transactions to CSV.", error);
       setExportMessage({
