@@ -1,28 +1,14 @@
 import { type ReactNode } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import { getMissingTransactions } from "../lib/backup";
+import { isTransactionList } from "../lib/transactions";
 import type { Transaction } from "../types";
 import {
   TransactionsContext,
   type TransactionsContextValue,
 } from "./transactions-context";
 
-const isTransactionList = (value: unknown): value is Transaction[] =>
-  Array.isArray(value) &&
-  value.every((item) => {
-    if (typeof item !== "object" || item === null) return false;
-    const transaction = item as Record<string, unknown>;
-
-    return (
-      typeof transaction.id === "string" &&
-      (transaction.type === "income" || transaction.type === "expense") &&
-      typeof transaction.amount === "number" &&
-      Number.isFinite(transaction.amount) &&
-      transaction.amount > 0 &&
-      typeof transaction.category === "string" &&
-      typeof transaction.date === "string" &&
-      (transaction.note === undefined || typeof transaction.note === "string")
-    );
-  });
+const NO_TRANSACTIONS: Transaction[] = [];
 
 export function TransactionsProvider({ children }: { children: ReactNode }) {
   const {
@@ -33,22 +19,35 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     clearUnreadableStorage,
   } = useLocalStorage<Transaction[]>(
     "transactions",
-    [],
+    NO_TRANSACTIONS,
     isTransactionList,
   );
 
   const add: TransactionsContextValue["add"] = (t) =>
     setTransactions((prev) => [{ ...t, id: crypto.randomUUID() }, ...prev]);
 
+  const update: TransactionsContextValue["update"] = (transaction) =>
+    setTransactions((prev) =>
+      prev.map((t) => (t.id === transaction.id ? transaction : t)),
+    );
+
   const remove: TransactionsContextValue["remove"] = (id) =>
     setTransactions((prev) => prev.filter((t) => t.id !== id));
+
+  const restore: TransactionsContextValue["restore"] = (incoming) =>
+    setTransactions((prev) => [
+      ...getMissingTransactions(prev, incoming),
+      ...prev,
+    ]);
 
   return (
     <TransactionsContext.Provider
       value={{
         transactions,
         add,
+        update,
         remove,
+        restore,
         storageError,
         canResetStorage,
         clearUnreadableStorage,

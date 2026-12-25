@@ -7,7 +7,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatMoney, formatMonth } from "../../../lib/format";
+import {
+  formatAxisAmount,
+  formatMoney,
+  formatMonth,
+  formatShortMonth,
+} from "../../../lib/format";
+import { tooltipStyle } from "./chartStyles";
 import type { MonthlySeriesPoint } from "../types/analytics.types";
 
 export function IncomeExpenseChart({
@@ -19,7 +25,7 @@ export function IncomeExpenseChart({
 
   if (!hasData) {
     return (
-      <div className="flex h-72 items-center justify-center text-sm text-[#7A857F]">
+      <div className="flex h-72 items-center justify-center text-sm text-faint">
         No income or expense activity in this period.
       </div>
     );
@@ -29,33 +35,28 @@ export function IncomeExpenseChart({
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -12 }}>
-          <CartesianGrid stroke="#EEF0EC" vertical={false} />
+          <CartesianGrid stroke="var(--color-line-soft)" vertical={false} />
           <XAxis
             dataKey="month"
-            tickFormatter={(month: string) =>
-              new Intl.DateTimeFormat("en-US", { month: "short" }).format(
-                new Date(`${month}-01T00:00:00`),
-              )
-            }
+            tickFormatter={formatShortMonth}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#66736D", fontSize: 12 }}
+            tick={{ fill: "var(--color-faint)", fontSize: 12 }}
           />
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#66736D", fontSize: 12 }}
-            tickFormatter={(value: number) =>
-              value === 0 ? "0" : `${Math.round(value / 1000)}k`
-            }
+            tick={{ fill: "var(--color-faint)", fontSize: 12 }}
+            tickFormatter={formatAxisAmount}
           />
           <Tooltip
+            contentStyle={tooltipStyle}
             formatter={(value) => formatMoney(Number(value))}
             labelFormatter={(month) => formatMonth(String(month))}
-            cursor={{ fill: "#F5F7F4" }}
+            cursor={{ fill: "var(--color-page)" }}
           />
-          <Bar dataKey="income" fill="#2F7F68" radius={[5, 5, 0, 0]} />
-          <Bar dataKey="expenses" fill="#D97745" radius={[5, 5, 0, 0]} />
+          <Bar dataKey="income" fill="var(--color-income)" radius={[5, 5, 0, 0]} />
+          <Bar dataKey="expenses" fill="var(--color-expense)" radius={[5, 5, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

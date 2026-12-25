@@ -7,12 +7,13 @@ import {
   Tooltip,
 } from "recharts";
 import { formatMoney } from "../../../lib/format";
+import { tooltipStyle } from "./chartStyles";
 import type { CategorySpending } from "../types/analytics.types";
 
 const COLORS = [
-  "#2F7F68",
-  "#D97745",
-  "#5576A4",
+  "var(--color-income)",
+  "var(--color-expense)",
+  "var(--color-info)",
   "#A76891",
   "#C59B3C",
   "#738A73",
@@ -26,7 +27,7 @@ export function CategoryBreakdown({
 }) {
   if (data.length === 0) {
     return (
-      <div className="flex h-72 items-center justify-center text-sm text-[#7A857F]">
+      <div className="flex h-72 items-center justify-center text-sm text-faint">
         No expenses in this month.
       </div>
     );
@@ -54,6 +55,7 @@ export function CategoryBreakdown({
             ))}
           </Pie>
           <Tooltip
+            contentStyle={tooltipStyle}
             formatter={(value, name) =>
               [`${formatMoney(Number(value))}`, String(name)]
             }

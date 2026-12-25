@@ -1,11 +1,13 @@
-import { useMemo, useState } from "react";
+import { lazy, useMemo, useState } from "react";
 import { useTransactions } from "./context/transactions-context";
 import { TransactionTable } from "./components/TransactionTable";
-import { AddTransactionModal } from "./components/AddTransactionModal";
+import { TransactionModal } from "./components/TransactionModal";
+import { DataBackup } from "./components/DataBackup";
+import { ThemeSelect } from "./components/ThemeSelect";
+import { StorageAlert } from "./components/StorageAlert";
+import { Budgets } from "./features/budgets/Budgets";
 import { SummaryCards } from "./features/analytics/components/SummaryCards";
-import { IncomeExpenseChart } from "./features/analytics/components/IncomeExpenseChart";
-import { SpendingTrendsChart } from "./features/analytics/components/SpendingTrendsChart";
-import { CategoryBreakdown } from "./features/analytics/components/CategoryBreakdown";
+import { ChartBoundary } from "./features/analytics/components/ChartBoundary";
 import { FinancialInsights } from "./features/analytics/components/FinancialInsights";
 import { RecentTransactions } from "./transactions/components/RecentTransactions";
 import { formatMonth } from "./lib/format";
@@ -15,9 +17,26 @@ import {
   getFinancialInsights,
   getLastSixMonths,
   getMonthKey,
+  getMonthOptions,
   getTotalBalance,
-  shiftMonth,
 } from "./features/analytics/utils/financeCalculations";
+
+// The chart library is most of the download, so it loads after the page shows.
+const IncomeExpenseChart = lazy(() =>
+  import("./features/analytics/components/IncomeExpenseChart").then((m) => ({
+    default: m.IncomeExpenseChart,
+  })),
+);
+const SpendingTrendsChart = lazy(() =>
+  import("./features/analytics/components/SpendingTrendsChart").then((m) => ({
+    default: m.SpendingTrendsChart,
+  })),
+);
+const CategoryBreakdown = lazy(() =>
+  import("./features/analytics/components/CategoryBreakdown").then((m) => ({
+    default: m.CategoryBreakdown,
+  })),
+);
 
 export default function App() {
   const {
@@ -31,12 +50,10 @@ export default function App() {
     getMonthKey(new Date()),
   );
 
-  const monthOptions = useMemo(() => {
-    const currentMonth = getMonthKey(new Date());
-    return Array.from({ length: 24 }, (_, index) =>
-      shiftMonth(currentMonth, -index),
-    );
-  }, []);
+  const monthOptions = useMemo(
+    () => getMonthOptions(transactions, getMonthKey(new Date())),
+    [transactions],
+  );
 
   const balance = useMemo(() => getTotalBalance(transactions), [transactions]);
   const income = useMemo(
@@ -71,16 +88,17 @@ export default function App() {
   };
 
   return (
-    <main className="min-h-screen bg-[#F5F6F3] px-4 py-6 text-[#14201B] sm:p-8">
+    <main className="min-h-screen bg-page px-4 py-6 text-ink sm:p-8">
       <div className="mx-auto max-w-7xl">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium text-[#55615B]">
+            <p className="text-sm font-medium text-muted">
               Finance tracker
             </p>
             <h1 className="text-[26px] font-bold">Dashboard</h1>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ThemeSelect />
             <label className="sr-only" htmlFor="month-select">
               Select month
             </label>
@@ -88,7 +106,7 @@ export default function App() {
               id="month-select"
               value={selectedMonth}
               onChange={(event) => setSelectedMonth(event.target.value)}
-              className="min-h-11 rounded-xl border border-[#CBD1CB] bg-white px-3 text-sm font-medium text-[#55615B]"
+              className="min-h-11 rounded-xl border border-line-strong bg-surface px-3 text-sm font-medium text-muted"
             >
               {monthOptions.map((month) => (
                 <option key={month} value={month}>
@@ -99,7 +117,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="min-h-11 rounded-xl bg-[#0F6E8C] px-5 text-sm font-semibold text-white transition hover:bg-[#094D63]"
+              className="min-h-11 rounded-xl bg-brand-fill px-5 text-sm font-semibold text-white transition hover:bg-brand-fill-hover"
             >
               + Add transaction
             </button>
@@ -107,20 +125,11 @@ export default function App() {
         </header>
 
         {storageError && (
-          <div
-            role="alert"
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D97745] bg-[#FFF7F2] px-4 py-3 text-sm text-[#7A3F20]"
-          >
-            <p>{storageError}</p>
-            {canResetStorage && (
-              <button
-                type="button"
-                onClick={clearUnreadableStorage}
-                className="min-h-10 rounded-lg border border-[#D97745] px-3 font-semibold"
-              >
-                Replace unreadable saved data
-              </button>
-            )}
+          <div className="mb-6">
+            <StorageAlert
+              message={storageError}
+              onReset={canResetStorage ? clearUnreadableStorage : undefined}
+            />
           </div>
         )}
 
@@ -133,52 +142,60 @@ export default function App() {
           />
 
           <div className="grid gap-6 xl:grid-cols-2">
-            <section className="rounded-2xl border border-[#E3E6E1] bg-white p-5">
+            <section className="rounded-2xl border border-line bg-surface p-5">
               <div className="mb-2">
                 <h2 className="text-base font-semibold">Income vs expenses</h2>
-                <p className="mt-1 text-xs text-[#7A857F]">
+                <p className="mt-1 text-xs text-faint">
                   Last six months ending {formatMonth(selectedMonth)}
                 </p>
               </div>
-              <div className="mt-3 flex gap-4 text-xs text-[#66736D]">
+              <div className="mt-3 flex gap-4 text-xs text-faint">
                 <span>
-                  <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#2F7F68]" />
+                  <span className="mr-1 inline-block h-2 w-2 rounded-full bg-income" />
                   Income
                 </span>
                 <span>
-                  <span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#D97745]" />
+                  <span className="mr-1 inline-block h-2 w-2 rounded-full bg-expense" />
                   Expenses
                 </span>
               </div>
-              <IncomeExpenseChart data={monthlySeries} />
+              <ChartBoundary>
+                <IncomeExpenseChart data={monthlySeries} />
+              </ChartBoundary>
             </section>
 
-            <section className="rounded-2xl border border-[#E3E6E1] bg-white p-5">
+            <section className="rounded-2xl border border-line bg-surface p-5">
               <h2 className="text-base font-semibold">Monthly spending</h2>
-              <p className="mt-1 text-xs text-[#7A857F]">
+              <p className="mt-1 text-xs text-faint">
                 Monthly expense pattern
               </p>
-              <SpendingTrendsChart data={monthlySeries} />
+              <ChartBoundary>
+                <SpendingTrendsChart data={monthlySeries} />
+              </ChartBoundary>
             </section>
           </div>
 
           <div className="grid gap-6 xl:grid-cols-[1fr_1.25fr]">
-            <section className="rounded-2xl border border-[#E3E6E1] bg-white p-5">
+            <section className="rounded-2xl border border-line bg-surface p-5">
               <h2 className="text-base font-semibold">Expenses by category</h2>
-              <p className="mt-1 text-xs text-[#7A857F]">
+              <p className="mt-1 text-xs text-faint">
                 {formatMonth(selectedMonth)}
               </p>
-              <CategoryBreakdown data={categorySpending} />
+              <ChartBoundary>
+                <CategoryBreakdown data={categorySpending} />
+              </ChartBoundary>
             </section>
             <RecentTransactions onViewAll={scrollToTransactions} />
           </div>
+
+          <Budgets month={selectedMonth} />
 
           <FinancialInsights insights={insights} />
 
           <section
             id="all-transactions"
             aria-labelledby="all-transactions-heading"
-            className="scroll-mt-6 rounded-2xl border border-[#E3E6E1] bg-white p-5"
+            className="scroll-mt-6 rounded-2xl border border-line bg-surface p-5"
           >
             <h2
               id="all-transactions-heading"
@@ -188,9 +205,11 @@ export default function App() {
             </h2>
             <TransactionTable />
           </section>
+
+          <DataBackup />
         </div>
 
-        {open && <AddTransactionModal onClose={() => setOpen(false)} />}
+        {open && <TransactionModal onClose={() => setOpen(false)} />}
       </div>
     </main>
   );

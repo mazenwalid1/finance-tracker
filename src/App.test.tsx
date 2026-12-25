@@ -1,15 +1,28 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "./App";
 import { TransactionsProvider } from "./context/TransactionsContext";
+import { BudgetsProvider } from "./features/budgets/BudgetsProvider";
+import { createBackup } from "./lib/backup";
+import type { Transaction } from "./types";
 
 const renderApp = () =>
   render(
     <TransactionsProvider>
-      <App />
+      <BudgetsProvider>
+        <App />
+      </BudgetsProvider>
     </TransactionsProvider>,
   );
+
+const rent: Transaction = {
+  id: "rent",
+  type: "expense",
+  amount: 900,
+  category: "Rent",
+  date: "2026-02-01",
+};
 
 const saved = () => JSON.parse(localStorage.getItem("transactions") ?? "null");
 
@@ -39,6 +52,131 @@ describe("App", () => {
 
     expect(await screen.findByText("Enter an amount")).toBeInTheDocument();
     expect(saved()).toBeNull();
+  });
+
+  it("edits a transaction in place", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    renderApp();
+
+    await user.click(screen.getByRole("button", { name: "Edit Rent" }));
+    const amount = screen.getByLabelText("Amount");
+    expect(amount).toHaveValue(900);
+    await user.clear(amount);
+    await user.type(amount, "950.25");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(saved()).toMatchObject([{ ...rent, amount: 950.25 }]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("can undo a delete", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    renderApp();
+
+    await user.click(screen.getByRole("button", { name: "Delete Rent" }));
+    expect(saved()).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(saved()).toEqual([rent]);
+  });
+
+  it("reuses the spelling of an existing category", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    renderApp();
+
+    await user.click(screen.getByRole("button", { name: "+ Add transaction" }));
+    await user.type(screen.getByLabelText("Amount"), "5.123");
+    await user.type(screen.getByPlaceholderText("Food"), " rent ");
+    await user.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(await screen.findByText("Use at most 2 decimals")).toBeVisible();
+
+    await user.clear(screen.getByLabelText(/^Amount/));
+    await user.type(screen.getByLabelText(/^Amount/), "5.12");
+    await user.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(saved()[0]).toMatchObject({ amount: 5.12, category: "Rent" });
+  });
+
+  it("filters by type and clears filters", async () => {
+    const user = userEvent.setup();
+    const salary = { ...rent, id: "pay", type: "income", category: "Salary" };
+    localStorage.setItem("transactions", JSON.stringify([rent, salary]));
+    renderApp();
+
+    await user.selectOptions(screen.getByLabelText("Type"), "income");
+    expect(screen.getByText(/^1 of 2 shown/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByText(/^2 of 2 shown/)).toBeVisible();
+  });
+
+  it("sets, changes and removes a budget", async () => {
+    const user = userEvent.setup();
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    localStorage.setItem("transactions", JSON.stringify([{ ...rent, date }]));
+    renderApp();
+
+    const setBudget = async (amount: string) => {
+      await user.type(screen.getByLabelText("Budget category"), "rent");
+      // user-event does not notice form resets, so clear the field first.
+      await user.clear(screen.getByLabelText("Monthly limit"));
+      await user.type(screen.getByLabelText("Monthly limit"), amount);
+      await user.click(screen.getByRole("button", { name: "Save budget" }));
+    };
+
+    await setBudget("1000");
+    expect(await screen.findByText(/100\.00 left/)).toBeVisible();
+    await setBudget("800");
+    expect(await screen.findByText(/Over budget by .*100\.00/)).toBeVisible();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Remove Rent budget" }));
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  it("remembers the chosen theme", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const root = document.documentElement;
+
+    await user.selectOptions(screen.getByLabelText("Theme"), "dark");
+    expect(root.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("theme")).toBe("dark");
+
+    await user.selectOptions(screen.getByLabelText("Theme"), "system");
+    expect(root.dataset.theme).toBeUndefined();
+    expect(localStorage.getItem("theme")).toBeNull();
+  });
+
+  it("picks up changes saved by another tab", () => {
+    renderApp();
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "transactions" }));
+    });
+
+    expect(within(screen.getByRole("table")).getByText("Rent")).toBeVisible();
+  });
+
+  it("restores a backup without removing or repeating anything", async () => {
+    const user = userEvent.setup();
+    const food = { ...rent, id: "food", category: "Food" };
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    renderApp();
+
+    const file = new File(
+      [createBackup({
+          transactions: [rent, food],
+          budgets: [{ category: "Food", amount: 50 }],
+        })],
+      "backup.json",
+      { type: "application/json" },
+    );
+    await user.upload(screen.getByLabelText("Backup file"), file);
+
+    expect(await screen.findByText("Restored 1 transaction and 1 budget.")).toBeVisible();
+    expect(saved()).toEqual([food, rent]);
   });
 
   it("never overwrites unreadable saved data on its own", async () => {

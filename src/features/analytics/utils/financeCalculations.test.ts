@@ -5,6 +5,7 @@ import {
   getComparison,
   getFinancialInsights,
   getLastSixMonths,
+  getMonthOptions,
   getMonthSummary,
   getPercentChange,
   getTotalBalance,
@@ -58,6 +59,54 @@ describe("summaries", () => {
       "2026-02",
     ]);
     expect(series[5]).toEqual({ month: "2026-02", income: 1000, expenses: 400 });
+  });
+});
+
+describe("accuracy", () => {
+  it("does not accumulate floating-point errors", () => {
+    const list = [
+      tx("income", 0.3, "2026-02-01"),
+      tx("expense", 0.1, "2026-02-01"),
+      tx("expense", 0.2, "2026-02-01"),
+    ];
+    expect(getMonthSummary(list, "2026-02")).toEqual({
+      income: 0.3,
+      expenses: 0.3,
+      savings: 0,
+    });
+    expect(getTotalBalance(list)).toBe(0);
+  });
+
+  it("treats differently typed categories as one", () => {
+    const list = [
+      tx("expense", 10, "2026-02-01", "Food"),
+      tx("expense", 5, "2026-02-02", "food "),
+    ];
+    expect(getCategorySpending(list, "2026-02")).toEqual([
+      { category: "Food", amount: 15, percentage: 100 },
+    ]);
+  });
+
+  it("does not call unchanged spending a decrease", () => {
+    const list = [
+      tx("expense", 10, "2026-01-01"),
+      tx("expense", 10, "2026-02-01"),
+    ];
+    expect(getFinancialInsights(list, "2026-02")[0].title).toBe(
+      "Steady spending",
+    );
+  });
+});
+
+describe("getMonthOptions", () => {
+  it("includes older and future months that have transactions", () => {
+    const options = getMonthOptions(
+      [tx("expense", 1, "2020-05-01"), tx("expense", 1, "2026-04-01")],
+      "2026-02",
+    );
+    expect(options).toHaveLength(26);
+    expect(options[0]).toBe("2026-04");
+    expect(options.at(-1)).toBe("2020-05");
   });
 });
 

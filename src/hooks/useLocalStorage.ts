@@ -1,4 +1,10 @@
-import { useRef, useState, type Dispatch, type SetStateAction } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 
 type StorageState<T> = {
   value: T;
@@ -7,41 +13,62 @@ type StorageState<T> = {
   canReset: boolean;
 };
 
+function readStorage<T>(
+  key: string,
+  initial: T,
+  isValid: (value: unknown) => value is T,
+): StorageState<T> {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null) {
+      return { value: initial, error: null, canPersist: true, canReset: false };
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!isValid(parsed)) {
+      return {
+        value: initial,
+        error:
+          `Saved ${key} are unreadable. They have not been overwritten, and changes are not being saved.`,
+        canPersist: false,
+        canReset: true,
+      };
+    }
+
+    return { value: parsed, error: null, canPersist: true, canReset: false };
+  } catch {
+    return {
+      value: initial,
+      error:
+        `Saved ${key} could not be read. They have not been overwritten, and changes are not being saved.`,
+      canPersist: false,
+      canReset: true,
+    };
+  }
+}
+
+/** `key` also names the data in messages. `initial` and `isValid` must be stable references. */
 export function useLocalStorage<T>(
   key: string,
   initial: T,
   isValid: (value: unknown) => value is T,
 ) {
-  const [state, setState] = useState<StorageState<T>>(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw === null) {
-        return { value: initial, error: null, canPersist: true, canReset: false };
-      }
-
-      const parsed: unknown = JSON.parse(raw);
-      if (!isValid(parsed)) {
-        return {
-          value: initial,
-          error:
-            "Saved transactions are unreadable. They have not been overwritten, and changes are not being saved.",
-          canPersist: false,
-          canReset: true,
-        };
-      }
-
-      return { value: parsed, error: null, canPersist: true, canReset: false };
-    } catch {
-      return {
-        value: initial,
-        error:
-          "Saved transactions could not be read. They have not been overwritten, and changes are not being saved.",
-        canPersist: false,
-        canReset: true,
-      };
-    }
-  });
+  const [state, setState] = useState<StorageState<T>>(() =>
+    readStorage(key, initial, isValid),
+  );
   const stateRef = useRef(state);
+
+  // Another tab saved: pick up its data instead of overwriting it later.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== key && event.key !== null) return;
+      const nextState = readStorage(key, initial, isValid);
+      stateRef.current = nextState;
+      setState(nextState);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [key, initial, isValid]);
 
   const setValue: Dispatch<SetStateAction<T>> = (nextValue) => {
     const current = stateRef.current;
@@ -87,7 +114,7 @@ export function useLocalStorage<T>(
       } catch {
         nextState = {
           ...nextState,
-          error: "Current transactions could not be saved to this browser.",
+          error: `Current ${key} could not be saved to this browser.`,
         };
       }
       stateRef.current = nextState;
@@ -95,7 +122,7 @@ export function useLocalStorage<T>(
     } catch {
       const nextState = {
         ...current,
-        error: "Unreadable saved transactions could not be cleared.",
+        error: `Unreadable saved ${key} could not be cleared.`,
       };
       stateRef.current = nextState;
       setState(nextState);
