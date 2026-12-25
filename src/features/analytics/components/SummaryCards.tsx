@@ -28,25 +28,25 @@ const Card = ({
         : change <= 0;
 
   return (
-    <article className="rounded-2xl border border-[#E3E6E1] bg-white p-5 shadow-[0_1px_2px_rgba(20,32,27,0.03)]">
-      <div className="text-sm font-medium text-[#66736D]">{label}</div>
-      <div className="mt-2 text-2xl font-bold tracking-tight text-[#14201B]">
+    <article className="rounded-2xl border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,32,27,0.03)]">
+      <div className="text-sm font-medium text-faint">{label}</div>
+      <div className="mt-2 text-2xl font-bold tracking-tight text-ink">
         {formatMoney(value)}
       </div>
       {comparison && (
         <div className="mt-3 flex items-center justify-between gap-2">
           {change === null ? (
-            <span className="text-xs text-[#7A857F]">
+            <span className="text-xs text-faint">
               No previous-month data
             </span>
           ) : (
             <span
-              className={`text-xs font-semibold ${isGood ? "text-[#18794E]" : "text-[#B42318]"}`}
+              className={`text-xs font-semibold ${isGood ? "text-good" : "text-danger"}`}
             >
               {change >= 0 ? "↑" : "↓"} {Math.abs(change).toFixed(1)}%
             </span>
           )}
-          <span className="text-xs text-[#7A857F]">vs last month</span>
+          <span className="text-xs text-faint">vs last month</span>
         </div>
       )}
     </article>

@@ -135,6 +135,20 @@ describe("App", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
+  it("remembers the chosen theme", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const root = document.documentElement;
+
+    await user.selectOptions(screen.getByLabelText("Theme"), "dark");
+    expect(root.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("theme")).toBe("dark");
+
+    await user.selectOptions(screen.getByLabelText("Theme"), "system");
+    expect(root.dataset.theme).toBeUndefined();
+    expect(localStorage.getItem("theme")).toBeNull();
+  });
+
   it("picks up changes saved by another tab", () => {
     renderApp();
     localStorage.setItem("transactions", JSON.stringify([rent]));

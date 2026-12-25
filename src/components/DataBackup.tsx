@@ -10,7 +10,7 @@ import {
 import { downloadFile } from "../lib/download";
 
 const button =
-  "min-h-10 rounded-lg border border-[#CBD1CB] px-3 text-sm font-semibold text-[#0F6E8C] hover:bg-[#F5F6F3]";
+  "min-h-10 rounded-lg border border-line-strong px-3 text-sm font-semibold text-brand hover:bg-page";
 
 const count = (n: number, noun: string) =>
   n === 0 ? "" : `${n} ${noun}${n === 1 ? "" : "s"}`;
@@ -71,12 +71,12 @@ export function DataBackup() {
   return (
     <section
       aria-labelledby="backup-heading"
-      className="rounded-2xl border border-[#E3E6E1] bg-white p-5"
+      className="rounded-2xl border border-line bg-surface p-5"
     >
       <h2 id="backup-heading" className="text-base font-semibold">
         Backup
       </h2>
-      <p className="mt-1 text-sm text-[#55615B]">
+      <p className="mt-1 text-sm text-muted">
         Your data lives only in this browser. Restoring adds what is missing and
         never removes anything.
       </p>
@@ -103,7 +103,7 @@ export function DataBackup() {
       {message && (
         <p
           role={message.error ? "alert" : "status"}
-          className={`mt-3 text-sm ${message.error ? "text-[#9A4A06]" : "text-[#55615B]"}`}
+          className={`mt-3 text-sm ${message.error ? "text-expense-ink" : "text-muted"}`}
         >
           {message.text}
         </p>

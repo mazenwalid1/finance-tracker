@@ -13,6 +13,7 @@ import {
   formatMonth,
   formatShortMonth,
 } from "../../../lib/format";
+import { tooltipStyle } from "./chartStyles";
 import type { MonthlySeriesPoint } from "../types/analytics.types";
 
 export function SpendingTrendsChart({
@@ -24,7 +25,7 @@ export function SpendingTrendsChart({
 
   if (!hasData) {
     return (
-      <div className="flex h-72 items-center justify-center text-sm text-[#7A857F]">
+      <div className="flex h-72 items-center justify-center text-sm text-faint">
         No expense activity in this period.
       </div>
     );
@@ -34,21 +35,22 @@ export function SpendingTrendsChart({
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-          <CartesianGrid stroke="#EEF0EC" vertical={false} />
+          <CartesianGrid stroke="var(--color-line-soft)" vertical={false} />
           <XAxis
             dataKey="month"
             tickFormatter={formatShortMonth}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#66736D", fontSize: 12 }}
+            tick={{ fill: "var(--color-faint)", fontSize: 12 }}
           />
           <YAxis
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#66736D", fontSize: 12 }}
+            tick={{ fill: "var(--color-faint)", fontSize: 12 }}
             tickFormatter={formatAxisAmount}
           />
           <Tooltip
+            contentStyle={tooltipStyle}
             formatter={(value) => formatMoney(Number(value))}
             labelFormatter={(month) => formatMonth(String(month))}
           />
@@ -56,9 +58,9 @@ export function SpendingTrendsChart({
             type="monotone"
             dataKey="expenses"
             name="Expenses"
-            stroke="#D97745"
+            stroke="var(--color-expense)"
             strokeWidth={3}
-            dot={{ fill: "#FFFFFF", stroke: "#D97745", strokeWidth: 2, r: 4 }}
+            dot={{ fill: "var(--color-surface)", stroke: "var(--color-expense)", strokeWidth: 2, r: 4 }}
             activeDot={{ r: 6 }}
           />
         </LineChart>

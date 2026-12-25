@@ -1,15 +1,53 @@
 @import "tailwindcss";
 
+/* Every color has a light and a dark value; color-scheme picks one. */
+@theme {
+  --color-page: light-dark(#f5f6f3, #101614);
+  --color-surface: light-dark(#ffffff, #19211e);
+  --color-ink: light-dark(#14201b, #e8eeea);
+  --color-muted: light-dark(#55615b, #a9b5af);
+  --color-faint: light-dark(#66736d, #93a099);
+  --color-line: light-dark(#e3e6e1, #2a3430);
+  --color-line-soft: light-dark(#eef0ec, #252e2a);
+  --color-line-strong: light-dark(#cbd1cb, #3d4943);
+  --color-brand: light-dark(#0f6e8c, #5db8d6);
+  --color-brand-hover: light-dark(#094d63, #8fd0e6);
+  --color-brand-soft: light-dark(#e6f1f4, #17343e);
+  --color-brand-fill: light-dark(#0f6e8c, #0f6e8c);
+  --color-brand-fill-hover: light-dark(#094d63, #0b5a73);
+  --color-income: light-dark(#2f7f68, #4fa88c);
+  --color-income-ink: light-dark(#2f7f68, #7cc9af);
+  --color-income-soft: light-dark(#eef6f2, #1a2e27);
+  --color-expense: light-dark(#d97745, #e08a5c);
+  --color-expense-ink: light-dark(#9a4a06, #f0a177);
+  --color-expense-soft: light-dark(#fff4ed, #33231a);
+  --color-info: light-dark(#5576a4, #7e9fcc);
+  --color-info-soft: light-dark(#f4f7fa, #1c2733);
+  --color-good: light-dark(#18794e, #6fcf9f);
+  --color-danger: light-dark(#b42318, #ff9a8f);
+  --color-toast: light-dark(#14201b, #33403a);
+}
+
 :root {
+  color-scheme: light dark;
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
-  color: #14201b;
-  background: #f5f6f3;
+  color: var(--color-ink);
+  background: var(--color-page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Set when a theme is picked instead of following the device. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {

@@ -81,9 +81,9 @@ export function TransactionModal({
     transactions.filter((item) => item.type === type),
   );
 
-  const field = "min-h-11 rounded-xl border border-[#CBD1CB] px-3 text-[15px]";
-  const label = "flex flex-col gap-1.5 text-[13px] text-[#55615B]";
-  const error = "text-xs text-[#9A4A06]";
+  const field = "min-h-11 rounded-xl border border-line-strong px-3 text-[15px]";
+  const label = "flex flex-col gap-1.5 text-[13px] text-muted";
+  const error = "text-xs text-expense-ink";
 
   return (
     <dialog
@@ -93,7 +93,7 @@ export function TransactionModal({
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white text-[#14201B] backdrop:bg-black/40"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface text-ink backdrop:bg-black/40"
     >
       <form
         noValidate
@@ -113,8 +113,8 @@ export function TransactionModal({
               onClick={() => setValue("type", t)}
               className={`min-h-11 flex-1 rounded-xl border text-sm font-medium capitalize ${
                 type === t
-                  ? "border-2 border-[#0F6E8C] bg-[#E6F1F4]"
-                  : "border-[#CBD1CB]"
+                  ? "border-2 border-brand bg-brand-soft"
+                  : "border-line-strong"
               }`}
             >
               {t}
@@ -172,13 +172,13 @@ export function TransactionModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-12 flex-1 rounded-xl border border-[#CBD1CB] text-sm font-medium"
+            className="min-h-12 flex-1 rounded-xl border border-line-strong text-sm font-medium"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="min-h-12 flex-[2] rounded-xl bg-[#0F6E8C] text-sm font-semibold text-white"
+            className="min-h-12 flex-[2] rounded-xl bg-brand-fill text-sm font-semibold text-white"
           >
             {transaction ? "Save changes" : "Save transaction"}
           </button>
