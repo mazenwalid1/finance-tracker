@@ -1,4 +1,4 @@
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTransactions } from "../context/transactions-context";
@@ -28,7 +28,7 @@ export function AddTransactionModal({ onClose }: { onClose: () => void }) {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors },
   } = useForm<FormValues>({
@@ -36,7 +36,7 @@ export function AddTransactionModal({ onClose }: { onClose: () => void }) {
     defaultValues: { type: "expense", date: today(), category: "", note: "" },
   });
 
-  const type = watch("type");
+  const type = useWatch({ control, name: "type" });
 
   const onSubmit = (values: FormValues) => {
     add(values);

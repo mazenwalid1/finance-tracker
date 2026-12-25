@@ -15,4 +15,6 @@ npm run dev
 - `npm run dev` - start the Vite development server
 - `npm run build` - type-check and create a production build
 - `npm run lint` - run ESLint
+- `npm test` - run the test suite once
+- `npm run test:watch` - re-run tests as files change
 - `npm run preview` - preview the production build locally

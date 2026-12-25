@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import type { Transaction } from "../../../types";
+import {
+  getCategorySpending,
+  getComparison,
+  getFinancialInsights,
+  getLastSixMonths,
+  getMonthSummary,
+  getPercentChange,
+  getTotalBalance,
+  shiftMonth,
+} from "./financeCalculations";
+
+let nextId = 0;
+const tx = (
+  type: Transaction["type"],
+  amount: number,
+  date: string,
+  category = "Food",
+): Transaction => ({ id: String(nextId++), type, amount, date, category });
+
+const sample = [
+  tx("income", 1000, "2026-02-01", "Salary"),
+  tx("expense", 300, "2026-02-10", "Food"),
+  tx("expense", 100, "2026-02-28", "Travel"),
+  tx("income", 800, "2026-01-01", "Salary"),
+  tx("expense", 200, "2026-01-31", "Food"),
+];
+
+describe("shiftMonth", () => {
+  it("crosses year boundaries in both directions", () => {
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2025-12", 1)).toBe("2026-01");
+  });
+});
+
+describe("summaries", () => {
+  it("only counts transactions in the month", () => {
+    expect(getMonthSummary(sample, "2026-02")).toEqual({
+      income: 1000,
+      expenses: 400,
+      savings: 600,
+    });
+  });
+
+  it("subtracts expenses from the all-time balance", () => {
+    expect(getTotalBalance(sample)).toBe(1200);
+  });
+
+  it("returns six months, oldest first", () => {
+    const series = getLastSixMonths(sample, "2026-02");
+    expect(series.map((point) => point.month)).toEqual([
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12",
+      "2026-01",
+      "2026-02",
+    ]);
+    expect(series[5]).toEqual({ month: "2026-02", income: 1000, expenses: 400 });
+  });
+});
+
+describe("comparisons", () => {
+  it("has no percentage when the previous month is zero", () => {
+    expect(getPercentChange(10, 0)).toBeNull();
+  });
+
+  it("improves from a negative baseline as a positive change", () => {
+    expect(getPercentChange(50, -100)).toBe(150);
+  });
+
+  it("compares with the previous month", () => {
+    expect(getComparison(sample, "2026-02", "expenses")).toEqual({
+      current: 400,
+      previous: 200,
+      percentChange: 100,
+    });
+  });
+});
+
+describe("getCategorySpending", () => {
+  it("sorts by amount and ignores income", () => {
+    expect(getCategorySpending(sample, "2026-02")).toEqual([
+      { category: "Food", amount: 300, percentage: 75 },
+      { category: "Travel", amount: 100, percentage: 25 },
+    ]);
+  });
+
+  it("is empty when there are no expenses", () => {
+    expect(getCategorySpending(sample, "2025-06")).toEqual([]);
+  });
+});
+
+describe("getFinancialInsights", () => {
+  it("reports spending change, top category and savings", () => {
+    expect(getFinancialInsights(sample, "2026-02").map((i) => i.id)).toEqual([
+      "expense-change",
+      "top-category",
+      "savings-rate",
+    ]);
+  });
+
+  it("flags overspending without any income", () => {
+    const ids = getFinancialInsights(
+      [tx("expense", 5, "2026-02-01")],
+      "2026-02",
+    ).map((i) => i.id);
+    expect(ids).toContain("overspending");
+  });
+});

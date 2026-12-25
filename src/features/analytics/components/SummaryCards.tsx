@@ -8,21 +8,6 @@ type SummaryCardsProps = {
   savings: MonthComparison;
 };
 
-const ChangeIndicator = ({ value }: { value: number | null }) => {
-  if (value === null) {
-    return <span className="text-xs text-[#7A857F]">No previous-month data</span>;
-  }
-
-  const positive = value >= 0;
-  return (
-    <span
-      className={`text-xs font-semibold ${positive ? "text-[#18794E]" : "text-[#B42318]"}`}
-    >
-      {positive ? "↑" : "↓"} {Math.abs(value).toFixed(1)}%
-    </span>
-  );
-};
-
 const Card = ({
   label,
   value,
@@ -51,7 +36,9 @@ const Card = ({
       {comparison && (
         <div className="mt-3 flex items-center justify-between gap-2">
           {change === null ? (
-            <ChangeIndicator value={change} />
+            <span className="text-xs text-[#7A857F]">
+              No previous-month data
+            </span>
           ) : (
             <span
               className={`text-xs font-semibold ${isGood ? "text-[#18794E]" : "text-[#B42318]"}`}
