@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTransactions } from "./context/transactions-context";
 import { TransactionTable } from "./components/TransactionTable";
 import { AddTransactionModal } from "./components/AddTransactionModal";
+import { DataBackup } from "./components/DataBackup";
 import { SummaryCards } from "./features/analytics/components/SummaryCards";
 import { IncomeExpenseChart } from "./features/analytics/components/IncomeExpenseChart";
 import { SpendingTrendsChart } from "./features/analytics/components/SpendingTrendsChart";
@@ -15,8 +16,8 @@ import {
   getFinancialInsights,
   getLastSixMonths,
   getMonthKey,
+  getMonthOptions,
   getTotalBalance,
-  shiftMonth,
 } from "./features/analytics/utils/financeCalculations";
 
 export default function App() {
@@ -31,12 +32,10 @@ export default function App() {
     getMonthKey(new Date()),
   );
 
-  const monthOptions = useMemo(() => {
-    const currentMonth = getMonthKey(new Date());
-    return Array.from({ length: 24 }, (_, index) =>
-      shiftMonth(currentMonth, -index),
-    );
-  }, []);
+  const monthOptions = useMemo(
+    () => getMonthOptions(transactions, getMonthKey(new Date())),
+    [transactions],
+  );
 
   const balance = useMemo(() => getTotalBalance(transactions), [transactions]);
   const income = useMemo(
@@ -188,6 +187,8 @@ export default function App() {
             </h2>
             <TransactionTable />
           </section>
+
+          <DataBackup />
         </div>
 
         {open && <AddTransactionModal onClose={() => setOpen(false)} />}

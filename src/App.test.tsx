@@ -1,8 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "./App";
 import { TransactionsProvider } from "./context/TransactionsContext";
+import { createBackup } from "./lib/backup";
+import type { Transaction } from "./types";
 
 const renderApp = () =>
   render(
@@ -10,6 +12,14 @@ const renderApp = () =>
       <App />
     </TransactionsProvider>,
   );
+
+const rent: Transaction = {
+  id: "rent",
+  type: "expense",
+  amount: 900,
+  category: "Rent",
+  date: "2026-02-01",
+};
 
 const saved = () => JSON.parse(localStorage.getItem("transactions") ?? "null");
 
@@ -39,6 +49,33 @@ describe("App", () => {
 
     expect(await screen.findByText("Enter an amount")).toBeInTheDocument();
     expect(saved()).toBeNull();
+  });
+
+  it("picks up changes saved by another tab", () => {
+    renderApp();
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "transactions" }));
+    });
+
+    expect(within(screen.getByRole("table")).getByText("Rent")).toBeVisible();
+  });
+
+  it("restores a backup without removing or repeating anything", async () => {
+    const user = userEvent.setup();
+    const food = { ...rent, id: "food", category: "Food" };
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    renderApp();
+
+    const file = new File(
+      [createBackup({ transactions: [rent, food] })],
+      "backup.json",
+      { type: "application/json" },
+    );
+    await user.upload(screen.getByLabelText("Backup file"), file);
+
+    expect(await screen.findByText("Restored 1 transaction.")).toBeVisible();
+    expect(saved()).toEqual([food, rent]);
   });
 
   it("never overwrites unreadable saved data on its own", async () => {
