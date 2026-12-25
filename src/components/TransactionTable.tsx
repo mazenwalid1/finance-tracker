@@ -210,7 +210,7 @@ export function TransactionTable() {
             : "No transactions match these filters."}
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[480px] text-sm">
             <thead>
               <tr className="text-left text-[#55615B]">
