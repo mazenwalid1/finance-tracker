@@ -8,3 +8,9 @@ export type Transaction = {
   date: string;
   note?: string;
 };
+
+export type Budget = {
+  category: string;
+  /** Monthly limit. */
+  amount: number;
+};

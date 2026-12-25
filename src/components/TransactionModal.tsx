@@ -3,19 +3,13 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTransactions } from "../context/transactions-context";
-import { categoryKey, getCategories } from "../lib/categories";
+import { amountSchema } from "../lib/amount";
+import { getCategories, matchCategory } from "../lib/categories";
 import type { Transaction } from "../types";
 
 const schema = z.object({
   type: z.enum(["income", "expense"]),
-  amount: z
-    .number({ error: "Enter an amount" })
-    .positive("Must be greater than 0")
-    .max(1_000_000_000, "This amount is too large")
-    .refine(
-      (amount) => Math.abs(amount * 100 - Math.round(amount * 100)) < 1e-4,
-      "Use at most 2 decimals",
-    ),
+  amount: amountSchema,
   category: z.string().trim().min(1, "Pick a category"),
   date: z.iso.date("Pick a date"),
   note: z.string().trim().optional(),
@@ -73,11 +67,10 @@ export function TransactionModal({
 
   const onSubmit = (values: FormValues) => {
     // Reuse the spelling of an existing category: "food" becomes "Food".
-    const category =
-      getCategories(
-        transactions.filter((item) => item.id !== transaction?.id),
-      ).find((item) => categoryKey(item) === categoryKey(values.category)) ??
-      values.category;
+    const category = matchCategory(
+      getCategories(transactions.filter((item) => item.id !== transaction?.id)),
+      values.category,
+    );
 
     if (transaction) update({ ...values, category, id: transaction.id });
     else add({ ...values, category });

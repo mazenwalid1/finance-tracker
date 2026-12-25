@@ -13,3 +13,8 @@ export const getCategories = (transactions: Transaction[]) => {
   });
   return [...labels.values()].sort((a, b) => a.localeCompare(b));
 };
+
+/** The existing spelling of a category, or the new one when there is none. */
+export const matchCategory = (categories: string[], category: string) =>
+  categories.find((item) => categoryKey(item) === categoryKey(category)) ??
+  category;

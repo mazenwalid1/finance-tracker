@@ -2,12 +2,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
+import { BudgetsProvider } from "./features/budgets/BudgetsProvider";
 import { TransactionsProvider } from "./context/TransactionsContext";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <TransactionsProvider>
-      <App />
+      <BudgetsProvider>
+        <App />
+      </BudgetsProvider>
     </TransactionsProvider>
   </StrictMode>,
 );

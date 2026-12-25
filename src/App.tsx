@@ -3,6 +3,8 @@ import { useTransactions } from "./context/transactions-context";
 import { TransactionTable } from "./components/TransactionTable";
 import { TransactionModal } from "./components/TransactionModal";
 import { DataBackup } from "./components/DataBackup";
+import { StorageAlert } from "./components/StorageAlert";
+import { Budgets } from "./features/budgets/Budgets";
 import { SummaryCards } from "./features/analytics/components/SummaryCards";
 import { IncomeExpenseChart } from "./features/analytics/components/IncomeExpenseChart";
 import { SpendingTrendsChart } from "./features/analytics/components/SpendingTrendsChart";
@@ -106,20 +108,11 @@ export default function App() {
         </header>
 
         {storageError && (
-          <div
-            role="alert"
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D97745] bg-[#FFF7F2] px-4 py-3 text-sm text-[#7A3F20]"
-          >
-            <p>{storageError}</p>
-            {canResetStorage && (
-              <button
-                type="button"
-                onClick={clearUnreadableStorage}
-                className="min-h-10 rounded-lg border border-[#D97745] px-3 font-semibold"
-              >
-                Replace unreadable saved data
-              </button>
-            )}
+          <div className="mb-6">
+            <StorageAlert
+              message={storageError}
+              onReset={canResetStorage ? clearUnreadableStorage : undefined}
+            />
           </div>
         )}
 
@@ -171,6 +164,8 @@ export default function App() {
             </section>
             <RecentTransactions onViewAll={scrollToTransactions} />
           </div>
+
+          <Budgets month={selectedMonth} />
 
           <FinancialInsights insights={insights} />
 
