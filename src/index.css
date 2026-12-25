@@ -110,6 +110,11 @@ option {
   padding-inline: 0.875rem;
   /* Below 16px, phones zoom in when a field is focused. */
   font-size: 1rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 0;
+  }
 }
 
 @utility field-label {

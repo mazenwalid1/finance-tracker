@@ -6,6 +6,7 @@ import { UndoToast } from "./components/UndoToast";
 import { useTransactions } from "./context/transactions-context";
 import { getMonthKey } from "./features/analytics/utils/financeCalculations";
 import { Budgets } from "./features/budgets/Budgets";
+import { useAndroid } from "./hooks/useAndroid";
 import { useView } from "./hooks/useView";
 import type { Transaction } from "./types";
 import { Activity, type ActivityFilter } from "./views/Activity";
@@ -35,12 +36,18 @@ export default function App() {
     };
   }, [view]);
 
+  useAndroid({
+    // Home starts with the dark hero, right under the status bar.
+    darkTop: view === "home",
+    onBack: dialog ? () => setDialog(null) : null,
+  });
+
   const closeToast = useCallback(() => setDeleted(null), []);
 
   return (
     <>
       <main
-        className={`mx-auto min-h-screen pb-28 lg:ml-56 lg:px-10 lg:pt-8 lg:pb-12 ${view === "home" ? "" : "max-w-5xl lg:max-w-none"}`}
+        className={`mx-auto min-h-screen pb-28 lg:ml-56 lg:px-10 lg:pt-8 lg:pb-12 ${view === "home" ? "" : "max-w-5xl pt-[env(safe-area-inset-top)] lg:max-w-none"}`}
       >
         <div className="lg:mx-auto lg:max-w-5xl">
           {storageError && (

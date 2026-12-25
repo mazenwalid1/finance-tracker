@@ -1,8 +1,8 @@
 # Finance Tracker
 
-A small React and TypeScript dashboard for tracking income and expenses.
-Transactions are stored in the browser's local storage. Use **Backup** at the
-bottom of the dashboard to save them to a file or move them to another browser.
+A small React and TypeScript app for tracking income and expenses, in the
+browser or as an Android app. Transactions stay on the device. Use **Backup** in
+Settings to save them to a file or move them to another device.
 
 ## Features
 
@@ -20,10 +20,24 @@ npm install
 npm run dev
 ```
 
+## Android app
+
+The same app, wrapped with [Capacitor](https://capacitorjs.com). It works
+offline and does not have permission to use the internet. You need Android
+Studio.
+
+1. On the phone, turn on **Developer options**, then **USB debugging**.
+2. Connect the phone with a USB cable and accept the prompt on it.
+3. Run `npm run android`. When Android Studio has finished loading, choose the
+   phone at the top and press **Run**.
+
+Uninstalling the app deletes its data, so save a backup first.
+
 ## Available scripts
 
 - `npm run dev` - start the Vite development server
 - `npm run build` - type-check and create a production build
+- `npm run android` - build the app and open it in Android Studio
 - `npm run lint` - run ESLint
 - `npm test` - run the test suite once
 - `npm run test:watch` - re-run tests as files change

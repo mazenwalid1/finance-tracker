@@ -44,8 +44,8 @@ export function MonthHero({
       aria-label="Month summary"
       className="relative overflow-hidden bg-hero text-white lg:rounded-3xl"
     >
-      <Khayamiya className="absolute top-0 right-0 h-52 w-64 [mask-image:radial-gradient(circle_at_top_right,black_35%,transparent_75%)] sm:h-full sm:w-1/2 sm:[mask-image:linear-gradient(to_left,black_15%,transparent_85%)]" />
-      <div className="relative mx-auto max-w-5xl px-5 pt-4 pb-7 sm:px-8 lg:pt-6 lg:pb-9">
+      <Khayamiya className="absolute top-0 right-0 h-64 w-64 [mask-image:radial-gradient(circle_at_top_right,black_30%,transparent_68%)] sm:h-full sm:w-1/2 sm:[mask-image:linear-gradient(to_left,black_15%,transparent_85%)]" />
+      <div className="relative mx-auto max-w-5xl px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-7 sm:px-8 lg:pt-6 lg:pb-9">
         <div className="-ml-3 flex items-center">
           <button
             type="button"

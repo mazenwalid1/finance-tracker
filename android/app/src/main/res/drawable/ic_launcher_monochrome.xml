@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Android's themed icons, which recolor the shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M54,28.54L61.46,36H72V46.54L79.46,54L72,61.46V72H61.46L54,79.46L46.54,72H36V61.46L28.54,54L36,46.54V36H46.54zM54,43a11,11 0,1 0,0 22a11,11 0,1 0,0 -22z" />
+</vector>
