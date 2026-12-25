@@ -1,3 +1,5 @@
+import { categoryKey } from "../../../lib/categories";
+import { sumMoney } from "../../../lib/money";
 import type { Transaction } from "../../../types";
 import type {
   CategorySpending,
@@ -28,23 +30,38 @@ export const getMonthSummary = (
   const monthTransactions = transactions.filter((transaction) =>
     transaction.date.startsWith(monthKey),
   );
-  const income = monthTransactions
-    .filter((transaction) => transaction.type === "income")
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
-  const expenses = monthTransactions
-    .filter((transaction) => transaction.type === "expense")
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+  const total = (type: Transaction["type"]) =>
+    sumMoney(
+      monthTransactions
+        .filter((transaction) => transaction.type === type)
+        .map((transaction) => transaction.amount),
+    );
+  const income = total("income");
+  const expenses = total("expense");
 
-  return { income, expenses, savings: income - expenses };
+  return { income, expenses, savings: sumMoney([income, -expenses]) };
 };
 
 export const getTotalBalance = (transactions: Transaction[]) =>
-  transactions.reduce(
-    (balance, transaction) =>
-      balance +
-      (transaction.type === "income" ? transaction.amount : -transaction.amount),
-    0,
+  sumMoney(
+    transactions.map((transaction) =>
+      transaction.type === "income" ? transaction.amount : -transaction.amount,
+    ),
   );
+
+/** The last 24 months plus any other month that has transactions, newest first. */
+export const getMonthOptions = (
+  transactions: Transaction[],
+  currentMonth: string,
+) => {
+  const months = new Set(
+    Array.from({ length: 24 }, (_, index) => shiftMonth(currentMonth, -index)),
+  );
+  transactions.forEach(({ date }) => {
+    if (/^\d{4}-\d{2}-/.test(date)) months.add(date.slice(0, 7));
+  });
+  return [...months].sort().reverse();
+};
 
 export const getPercentChange = (current: number, previous: number): number | null => {
   if (previous === 0) return null;
@@ -85,22 +102,24 @@ export const getCategorySpending = (
       transaction.type === "expense" &&
       (!monthKey || transaction.date.startsWith(monthKey)),
   );
-  const totals = new Map<string, number>();
+  const groups = new Map<string, { category: string; amounts: number[] }>();
 
   expenseTransactions.forEach((transaction) => {
     const category = transaction.category.trim() || "Uncategorized";
-    totals.set(category, (totals.get(category) ?? 0) + transaction.amount);
+    const key = categoryKey(category);
+    const group = groups.get(key) ?? { category, amounts: [] };
+    group.amounts.push(transaction.amount);
+    groups.set(key, group);
   });
 
-  const total = Array.from(totals.values()).reduce((sum, amount) => sum + amount, 0);
+  const total = sumMoney(expenseTransactions.map(({ amount }) => amount));
   if (total === 0) return [];
 
-  return Array.from(totals.entries())
-    .map(([category, amount]) => ({
-      category,
-      amount,
-      percentage: (amount / total) * 100,
-    }))
+  return Array.from(groups.values())
+    .map(({ category, amounts }) => {
+      const amount = sumMoney(amounts);
+      return { category, amount, percentage: (amount / total) * 100 };
+    })
     .sort((a, b) => b.amount - a.amount);
 };
 
@@ -114,7 +133,14 @@ export const getFinancialInsights = (
 
   if (previous.expenses > 0 && current.expenses > 0) {
     const change = getPercentChange(current.expenses, previous.expenses);
-    if (change !== null) {
+    if (change !== null && Math.round(change) === 0) {
+      insights.push({
+        id: "expense-change",
+        title: "Steady spending",
+        detail: "Your expenses were about the same as last month.",
+        tone: "neutral",
+      });
+    } else if (change !== null) {
       const increased = change > 0;
       insights.push({
         id: "expense-change",

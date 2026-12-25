@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTransactions } from "../context/transactions-context";
+import { categoryKey, getCategories } from "../lib/categories";
+import { downloadFile } from "../lib/download";
 import { formatDate, formatMoney } from "../lib/format";
 
 export function TransactionTable() {
@@ -14,9 +16,7 @@ export function TransactionTable() {
   } | null>(null);
 
   const categories = useMemo(
-    () =>
-      [...new Set(transactions.map((transaction) => transaction.category.trim()).filter(Boolean))]
-        .sort((a, b) => a.localeCompare(b)),
+    () => getCategories(transactions),
     [transactions],
   );
   const filteredTransactions = useMemo(() => {
@@ -36,7 +36,8 @@ export function TransactionTable() {
 
         return (
           (!query || searchableText.includes(query)) &&
-          (!category || transaction.category.trim() === category) &&
+          (!category || 
+            categoryKey(transaction.category) === categoryKey(category)) &&
           (!dateFrom || transaction.date >= dateFrom) &&
           (!dateTo || transaction.date <= dateTo)
         );
@@ -46,7 +47,6 @@ export function TransactionTable() {
 
   const exportExpenses = () => {
     setExportMessage(null);
-    let url: string | undefined;
 
     try {
       const expenses = [...transactions]
@@ -77,22 +77,13 @@ export function TransactionTable() {
         ]),
       ];
       const csv = `\uFEFF${rows.map((row) => row.map(escapeCsvCell).join(",")).join("\r\n")}`;
-      url = URL.createObjectURL(
-        new Blob([csv], { type: "text/csv;charset=utf-8" }),
+      downloadFile(
+        "finance-tracker-expenses.csv",
+        csv,
+        "text/csv;charset=utf-8",
       );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "finance-tracker-expenses.csv";
-      link.style.display = "none";
-      document.body.appendChild(link);
-      link.click();
       setExportMessage({ text: "CSV download started.", error: false });
-      window.setTimeout(() => {
-        link.remove();
-        if (url) URL.revokeObjectURL(url);
-      }, 1000);
     } catch (error) {
-      if (url) URL.revokeObjectURL(url);
       console.error("Failed to export expenses to CSV.", error);
       setExportMessage({
         text: "Could not download the expenses CSV. Please try again.",

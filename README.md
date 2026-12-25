@@ -1,7 +1,8 @@
 # Finance Tracker
 
 A small React and TypeScript dashboard for tracking income and expenses.
-Transactions are stored in the browser's local storage.
+Transactions are stored in the browser's local storage. Use **Backup** at the
+bottom of the dashboard to save them to a file or move them to another browser.
 
 ## Run locally
 

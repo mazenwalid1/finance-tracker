@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import type { Transaction } from "../types";
+import { createBackup, getMissingTransactions, parseBackup } from "./backup";
+import { formatAxisAmount } from "./format";
+
+const transaction: Transaction = {
+  id: "a",
+  type: "expense",
+  amount: 12.5,
+  category: "Food",
+  date: "2026-02-01",
+};
+
+describe("backup", () => {
+  it("round-trips transactions", () => {
+    const backup = { transactions: [transaction] };
+    expect(parseBackup(createBackup(backup))).toEqual(backup);
+  });
+
+  it.each([
+    ["not json", "not a Finance Tracker backup"],
+    ["null", "not a Finance Tracker backup"],
+    ["[]", "not a Finance Tracker backup"],
+    [
+      JSON.stringify({ app: "finance-tracker", version: 99 }),
+      "different version",
+    ],
+    [
+      createBackup({ transactions: [{ ...transaction, date: "2026-02-31" }] }),
+      "damaged",
+    ],
+    [
+      createBackup({ transactions: [{ ...transaction, amount: -1 }] }),
+      "damaged",
+    ],
+  ])("rejects %s", (text, message) => {
+    expect(() => parseBackup(text)).toThrow(message);
+  });
+
+  it("skips saved and repeated ids", () => {
+    const other = { ...transaction, id: "b" };
+    expect(
+      getMissingTransactions([transaction], [transaction, other, other]),
+    ).toEqual([other]);
+  });
+});
+
+describe("formatAxisAmount", () => {
+  it("does not round small amounts to thousands", () => {
+    expect([0, 500, 1500, 20000].map(formatAxisAmount)).toEqual([
+      "0",
+      "500",
+      "1.5K",
+      "20K",
+    ]);
+  });
+});

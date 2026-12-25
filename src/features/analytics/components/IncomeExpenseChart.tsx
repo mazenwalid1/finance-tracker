@@ -7,7 +7,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatMoney, formatMonth } from "../../../lib/format";
+import {
+  formatAxisAmount,
+  formatMoney,
+  formatMonth,
+  formatShortMonth,
+} from "../../../lib/format";
 import type { MonthlySeriesPoint } from "../types/analytics.types";
 
 export function IncomeExpenseChart({
@@ -32,11 +37,7 @@ export function IncomeExpenseChart({
           <CartesianGrid stroke="#EEF0EC" vertical={false} />
           <XAxis
             dataKey="month"
-            tickFormatter={(month: string) =>
-              new Intl.DateTimeFormat("en-US", { month: "short" }).format(
-                new Date(`${month}-01T00:00:00`),
-              )
-            }
+            tickFormatter={formatShortMonth}
             axisLine={false}
             tickLine={false}
             tick={{ fill: "#66736D", fontSize: 12 }}
@@ -45,9 +46,7 @@ export function IncomeExpenseChart({
             axisLine={false}
             tickLine={false}
             tick={{ fill: "#66736D", fontSize: 12 }}
-            tickFormatter={(value: number) =>
-              value === 0 ? "0" : `${Math.round(value / 1000)}k`
-            }
+            tickFormatter={formatAxisAmount}
           />
           <Tooltip
             formatter={(value) => formatMoney(Number(value))}
