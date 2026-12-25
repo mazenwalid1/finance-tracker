@@ -9,5 +9,13 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+// jsdom does not implement modal dialogs.
+HTMLDialogElement.prototype.showModal ??= function () {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close ??= function () {
+  this.removeAttribute("open");
+};
+
 beforeEach(() => localStorage.clear());
 afterEach(cleanup);

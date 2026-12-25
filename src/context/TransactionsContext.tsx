@@ -26,6 +26,11 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
   const add: TransactionsContextValue["add"] = (t) =>
     setTransactions((prev) => [{ ...t, id: crypto.randomUUID() }, ...prev]);
 
+  const update: TransactionsContextValue["update"] = (transaction) =>
+    setTransactions((prev) =>
+      prev.map((t) => (t.id === transaction.id ? transaction : t)),
+    );
+
   const remove: TransactionsContextValue["remove"] = (id) =>
     setTransactions((prev) => prev.filter((t) => t.id !== id));
 
@@ -40,6 +45,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       value={{
         transactions,
         add,
+        update,
         remove,
         restore,
         storageError,

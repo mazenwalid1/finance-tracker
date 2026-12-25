@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Transaction } from "../types";
 import { createBackup, getMissingTransactions, parseBackup } from "./backup";
+import { createCsv } from "./csv";
 import { formatAxisAmount } from "./format";
 
 const transaction: Transaction = {
@@ -42,6 +43,15 @@ describe("backup", () => {
     expect(
       getMissingTransactions([transaction], [transaction, other, other]),
     ).toEqual([other]);
+  });
+});
+
+describe("createCsv", () => {
+  it("quotes text and disarms formulas", () => {
+    const csv = createCsv([{ ...transaction, note: '=SUM(A1) "x"' }]);
+    expect(csv.split("\r\n")[1]).toBe(
+      `"2026-02-01","expense","Food","'=SUM(A1) ""x""","12.5"`,
+    );
   });
 });
 
