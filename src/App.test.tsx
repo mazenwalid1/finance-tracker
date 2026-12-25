@@ -51,6 +51,62 @@ describe("App", () => {
     expect(saved()).toBeNull();
   });
 
+  it("edits a transaction in place", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    renderApp();
+
+    await user.click(screen.getByRole("button", { name: "Edit Rent" }));
+    const amount = screen.getByLabelText("Amount");
+    expect(amount).toHaveValue(900);
+    await user.clear(amount);
+    await user.type(amount, "950.25");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(saved()).toMatchObject([{ ...rent, amount: 950.25 }]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("can undo a delete", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    renderApp();
+
+    await user.click(screen.getByRole("button", { name: "Delete Rent" }));
+    expect(saved()).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(saved()).toEqual([rent]);
+  });
+
+  it("reuses the spelling of an existing category", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("transactions", JSON.stringify([rent]));
+    renderApp();
+
+    await user.click(screen.getByRole("button", { name: "+ Add transaction" }));
+    await user.type(screen.getByLabelText("Amount"), "5.123");
+    await user.type(screen.getByPlaceholderText("Food"), " rent ");
+    await user.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(await screen.findByText("Use at most 2 decimals")).toBeVisible();
+
+    await user.clear(screen.getByLabelText(/^Amount/));
+    await user.type(screen.getByLabelText(/^Amount/), "5.12");
+    await user.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(saved()[0]).toMatchObject({ amount: 5.12, category: "Rent" });
+  });
+
+  it("filters by type and clears filters", async () => {
+    const user = userEvent.setup();
+    const salary = { ...rent, id: "pay", type: "income", category: "Salary" };
+    localStorage.setItem("transactions", JSON.stringify([rent, salary]));
+    renderApp();
+
+    await user.selectOptions(screen.getByLabelText("Type"), "income");
+    expect(screen.getByText(/^1 of 2 shown/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByText(/^2 of 2 shown/)).toBeVisible();
+  });
+
   it("picks up changes saved by another tab", () => {
     renderApp();
     localStorage.setItem("transactions", JSON.stringify([rent]));

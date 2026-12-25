@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTransactions } from "./context/transactions-context";
 import { TransactionTable } from "./components/TransactionTable";
-import { AddTransactionModal } from "./components/AddTransactionModal";
+import { TransactionModal } from "./components/TransactionModal";
 import { DataBackup } from "./components/DataBackup";
 import { SummaryCards } from "./features/analytics/components/SummaryCards";
 import { IncomeExpenseChart } from "./features/analytics/components/IncomeExpenseChart";
@@ -191,7 +191,7 @@ export default function App() {
           <DataBackup />
         </div>
 
-        {open && <AddTransactionModal onClose={() => setOpen(false)} />}
+        {open && <TransactionModal onClose={() => setOpen(false)} />}
       </div>
     </main>
   );
