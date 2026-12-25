@@ -9,7 +9,7 @@ Settings to save them to a file or move them to another device.
 - Add, edit, delete (with undo), search and filter income and expenses
 - Monthly summaries, charts and insights
 - Monthly budgets per category
-- Add transactions by pasting Banque Misr messages
+- Add transactions by pasting Banque Misr messages, or automatically on Android
 - CSV export, and JSON backup and restore
 - Light and dark themes
 
@@ -30,6 +30,11 @@ Studio.
 2. Connect the phone with a USB cable and accept the prompt on it.
 3. Run `npm run android`. When Android Studio has finished loading, choose the
    phone at the top and press **Run**.
+
+To add bank messages automatically, turn on **Bank messages** in Settings. The
+app then checks for new SMS each time it opens. If the SMS permission is locked,
+open the app's page in the phone's settings and choose **Allow restricted
+settings** from the menu first.
 
 Uninstalling the app deletes its data, so save a backup first.
 

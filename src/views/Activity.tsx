@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { TransactionRow } from "../components/TransactionRow";
 import { useTransactions } from "../context/transactions-context";
 import { BankMessages } from "../features/bank-messages/BankMessages";
+import { UnreadBankSms } from "../features/bank-messages/UnreadBankSms";
+import type { BankSms } from "../features/bank-messages/useBankSms";
 import { categoryKey, getCategories } from "../lib/categories";
 import { createCsv } from "../lib/csv";
 import { downloadFile } from "../lib/download";
@@ -28,9 +30,11 @@ const signed = (t: Transaction) => (t.type === "income" ? t.amount : -t.amount);
 
 export function Activity({
   initialFilter,
+  bankSms,
   onEdit,
 }: {
   initialFilter: ActivityFilter | null;
+  bankSms: BankSms;
   onEdit: (transaction: Transaction) => void;
 }) {
   const { transactions } = useTransactions();
@@ -131,6 +135,8 @@ export function Activity({
           {exportMessage.text}
         </p>
       )}
+
+      <UnreadBankSms bankSms={bankSms} />
 
       <details
         className="mb-6 rounded-2xl bg-brand-soft"

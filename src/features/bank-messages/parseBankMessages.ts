@@ -38,7 +38,7 @@ const PATTERNS: Pattern[] = [
 
 const MONEY =
   /(?:\b(?:EGP|USD|EUR|GBP|SAR|AED)\b|جم|جنيه)\s*\d|\d\s*(?:\b(?:EGP|USD|EUR|GBP|SAR|AED)\b|(?:EGP|USD|EUR|GBP|SAR|AED)\b|جم|جنيه)|debited|credited/i;
-const ONE_TIME_CODE = /\bOTP\b|الكود/i;
+export const ONE_TIME_CODE = /\bOTP\b|الكود/i;
 
 /** Turns Arabic digits into 0-9 and drops invisible direction marks. */
 const normalize = (text: string) =>

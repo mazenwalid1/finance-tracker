@@ -1,0 +1,49 @@
+import { getMissingTransactions } from "../../lib/backup";
+import { getCategories, matchCategory } from "../../lib/categories";
+import type { Transaction } from "../../types";
+import { ONE_TIME_CODE, parseBankMessages } from "./parseBankMessages";
+import { suggestCategory } from "./suggestCategory";
+
+export type Sms = { sender: string; text: string; date: number };
+
+/**
+ * Finds new transactions in received SMS. A sender counts as a bank once one
+ * of its messages was read, so other companies are never reported as unread.
+ */
+export function readBankSms(
+  messages: Sms[],
+  transactions: Transaction[],
+  knownSenders: string[],
+) {
+  const senders = new Set(knownSenders);
+  const parsed = messages.map((sms) => {
+    const result = parseBankMessages(sms.text);
+    if (result.found.length > 0) senders.add(sms.sender);
+    return { sms, ...result };
+  });
+
+  const categories = getCategories(transactions);
+  const found = parsed.flatMap((item) =>
+    item.found.map((transaction) => ({
+      ...transaction,
+      category: matchCategory(
+        categories,
+        suggestCategory(transaction, transactions),
+      ),
+    })),
+  );
+
+  return {
+    added: getMissingTransactions(transactions, found),
+    senders: [...senders],
+    unread: parsed
+      .filter(
+        ({ sms, unread }) =>
+          unread.length > 0 &&
+          senders.has(sms.sender) &&
+          // The code and the amount can be on different lines.
+          !ONE_TIME_CODE.test(sms.text),
+      )
+      .map(({ sms }) => sms),
+  };
+}

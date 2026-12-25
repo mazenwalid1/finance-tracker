@@ -31,8 +31,8 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       prev.map((t) => (t.id === transaction.id ? transaction : t)),
     );
 
-  const remove: TransactionsContextValue["remove"] = (id) =>
-    setTransactions((prev) => prev.filter((t) => t.id !== id));
+  const remove: TransactionsContextValue["remove"] = (...ids) =>
+    setTransactions((prev) => prev.filter((t) => !ids.includes(t.id)));
 
   const restore: TransactionsContextValue["restore"] = (incoming) =>
     setTransactions((prev) => [
