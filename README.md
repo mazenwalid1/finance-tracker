@@ -4,6 +4,14 @@ A small React and TypeScript dashboard for tracking income and expenses.
 Transactions are stored in the browser's local storage. Use **Backup** at the
 bottom of the dashboard to save them to a file or move them to another browser.
 
+## Features
+
+- Add, edit, delete (with undo), search and filter income and expenses
+- Monthly summaries, charts and insights
+- Monthly budgets per category
+- CSV export, and JSON backup and restore
+- Light and dark themes
+
 ## Run locally
 
 ```bash

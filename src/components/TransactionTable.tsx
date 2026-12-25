@@ -99,36 +99,36 @@ export function TransactionTable() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#55615B]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Search transactions
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Note, category, amount..."
-              className="min-h-10 rounded-lg border border-[#CBD1CB] bg-white px-3 text-sm font-normal"
+              className="min-h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm font-normal"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#55615B]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Type
             <select
               value={type}
               onChange={(event) =>
                 setType(event.target.value as TransactionType | "")
               }
-              className="min-h-10 rounded-lg border border-[#CBD1CB] bg-white px-3 text-sm font-normal"
+              className="min-h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm font-normal"
             >
               <option value="">All types</option>
               <option value="income">Income</option>
               <option value="expense">Expense</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#55615B]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Category
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value)}
-              className="min-h-10 rounded-lg border border-[#CBD1CB] bg-white px-3 text-sm font-normal"
+              className="min-h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm font-normal"
             >
               <option value="">All categories</option>
               {categories.map((item) => (
@@ -138,7 +138,7 @@ export function TransactionTable() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#55615B]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Date from
             <input
               type="date"
@@ -149,10 +149,10 @@ export function TransactionTable() {
                   setDateFrom(event.target.value);
                 }
               }}
-              className="min-h-10 rounded-lg border border-[#CBD1CB] bg-white px-3 text-sm font-normal"
+              className="min-h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm font-normal"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-[#55615B]">
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted">
             Date to
             <input
               type="date"
@@ -163,7 +163,7 @@ export function TransactionTable() {
                   setDateTo(event.target.value);
                 }
               }}
-              className="min-h-10 rounded-lg border border-[#CBD1CB] bg-white px-3 text-sm font-normal"
+              className="min-h-10 rounded-lg border border-line-strong bg-surface px-3 text-sm font-normal"
             />
           </label>
         </div>
@@ -171,7 +171,7 @@ export function TransactionTable() {
           type="button"
           onClick={exportCsv}
           disabled={filteredTransactions.length === 0}
-          className="disabled:cursor-not-allowed disabled:opacity-50 min-h-10 rounded-lg border border-[#CBD1CB] px-3 text-sm font-semibold text-[#0F6E8C] hover:bg-[#F5F6F3]"
+          className="disabled:cursor-not-allowed disabled:opacity-50 min-h-10 rounded-lg border border-line-strong px-3 text-sm font-semibold text-brand hover:bg-page"
         >
           Export CSV
         </button>
@@ -179,14 +179,14 @@ export function TransactionTable() {
       {exportMessage && (
         <p
           role={exportMessage.error ? "alert" : "status"}
-          className={`text-sm ${exportMessage.error ? "text-[#9A4A06]" : "text-[#55615B]"}`}
+          className={`text-sm ${exportMessage.error ? "text-expense-ink" : "text-muted"}`}
         >
           {exportMessage.text}
         </p>
       )}
 
       {transactions.length > 0 && (
-        <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-sm text-[#55615B]">
+        <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-sm text-muted">
           <p>
             {filteredTransactions.length} of {transactions.length} shown · Net{" "}
             {formatMoney(total)}
@@ -195,7 +195,7 @@ export function TransactionTable() {
             <button
               type="button"
               onClick={clearFilters}
-              className="min-h-10 font-semibold text-[#0F6E8C] hover:text-[#094D63]"
+              className="min-h-10 font-semibold text-brand hover:text-brand-hover"
             >
               Clear filters
             </button>
@@ -204,7 +204,7 @@ export function TransactionTable() {
       )}
 
       {filteredTransactions.length === 0 ? (
-        <p className="py-4 text-sm text-[#55615B]">
+        <p className="py-4 text-sm text-muted">
           {transactions.length === 0
             ? "No transactions yet. Add your first one."
             : "No transactions match these filters."}
@@ -213,7 +213,7 @@ export function TransactionTable() {
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[480px] text-sm">
             <thead>
-              <tr className="text-left text-[#55615B]">
+              <tr className="text-left text-muted">
                 <th className="py-2 font-medium">Date</th>
                 <th className="font-medium">Note</th>
                 <th className="font-medium">Category</th>
@@ -225,12 +225,12 @@ export function TransactionTable() {
             </thead>
             <tbody>
               {filteredTransactions.map((t) => (
-                <tr key={t.id} className="border-t border-[#E3E6E1]">
+                <tr key={t.id} className="border-t border-line">
                   <td className="py-3">{formatDate(t.date)}</td>
                   <td>{t.note || "-"}</td>
                   <td>{t.category}</td>
                   <td
-                    className={`text-right ${t.type === "income" ? "text-[#0F6E8C]" : "text-[#9A4A06]"}`}
+                    className={`text-right ${t.type === "income" ? "text-brand" : "text-expense-ink"}`}
                   >
                     {t.type === "income" ? "+" : "-"}
                     {formatMoney(t.amount)}
@@ -240,7 +240,7 @@ export function TransactionTable() {
                       type="button"
                       onClick={() => setEditing(t)}
                       aria-label={`Edit ${t.note || t.category}`}
-                      className="min-h-10 px-2 font-semibold text-[#0F6E8C] hover:text-[#094D63]"
+                      className="min-h-10 px-2 font-semibold text-brand hover:text-brand-hover"
                     >
                       Edit
                     </button>
@@ -248,7 +248,7 @@ export function TransactionTable() {
                       type="button"
                       onClick={() => deleteTransaction(t)}
                       aria-label={`Delete ${t.note || t.category}`}
-                      className="min-h-10 px-2 text-[#55615B] hover:text-[#9A4A06]"
+                      className="min-h-10 px-2 text-muted hover:text-expense-ink"
                     >
                       ✕
                     </button>
