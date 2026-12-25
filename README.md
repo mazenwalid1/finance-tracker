@@ -9,6 +9,7 @@ bottom of the dashboard to save them to a file or move them to another browser.
 - Add, edit, delete (with undo), search and filter income and expenses
 - Monthly summaries, charts and insights
 - Monthly budgets per category
+- Add transactions by pasting Banque Misr messages
 - CSV export, and JSON backup and restore
 - Light and dark themes
 

@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { parseBankMessages } from "./parseBankMessages";
+import { suggestCategory } from "./suggestCategory";
+
+// Real formats with invented names, numbers and amounts.
+const purchase =
+  "Thank you for using BM card ***0000 now Debited by 1,250.75 EGP at SAMPLE CINEMA 2 on 05/03/2026 ,available now EGP 900.10 For more account info join  https://example.com/online";
+const transfer =
+  "تم إضافة تحويل لحظي لحسابكم رقم xxx0000 بمبلغ 300 جم من اسم للتجربة رقم مرجعي 100000000001 يوم 2026-03-04 الساعه 14:48 للمزيد اتصل علي 19888";
+const code =
+  "عميلنا العزيز، برجاء عدم الافصاح عن الكود OTP: 00000 الصالح لمره واحدة لإتمام معاملة الدفع بمبلغ EGP 1250.75 من SAMPLE CINEMA 2 بطاقة رقم xxxx-xxxx-xxxx-0000";
+const offer =
+  "عميل BM Youth، يمكنك الآن الاستمتاع بعروض وخصومات\nحمّل التطبيق الآن: https://example.com/app\nتُطبق الشروط والأحكام.";
+
+describe("parseBankMessages", () => {
+  it("reads a card purchase, not the available balance", () => {
+    expect(parseBankMessages(purchase)).toMatchObject({
+      found: [
+        {
+          type: "expense",
+          amount: 1250.75,
+          date: "2026-03-05",
+          note: "SAMPLE CINEMA 2",
+        },
+      ],
+      unread: [],
+    });
+  });
+
+  it("reads an incoming transfer", () => {
+    expect(parseBankMessages(transfer)).toMatchObject({
+      found: [
+        {
+          type: "income",
+          amount: 300,
+          date: "2026-03-04",
+          note: "اسم للتجربة",
+        },
+      ],
+      unread: [],
+    });
+  });
+
+  it("ignores one-time codes and offers", () => {
+    expect(parseBankMessages(`${code}\n${offer}`)).toEqual({
+      found: [],
+      unread: [],
+    });
+  });
+
+  it("reads a copied chat with mixed messages", () => {
+    const chat = [transfer, code, purchase, offer]
+      .map((text) => `[12:32 am, 06/03/2026] Someone: ${text}`)
+      .join("\n");
+    const { found, unread } = parseBankMessages(chat);
+    expect(found.map((item) => item.amount)).toEqual([1250.75, 300]);
+    expect(unread).toEqual([]);
+  });
+
+  it("gives a repeated message one entry, but not two equal purchases", () => {
+    const second = purchase.replace("900.10", "100.00");
+    expect(parseBankMessages(`${purchase}\n${purchase}`).found).toHaveLength(1);
+    expect(parseBankMessages(`${purchase}\n${second}`).found).toHaveLength(2);
+  });
+
+  it("reads Arabic digits", () => {
+    const arabic = transfer.replace("300", "٣٠٠٫٥");
+    expect(parseBankMessages(arabic).found[0].amount).toBe(300.5);
+  });
+
+  it.each([
+    purchase.replace("EGP at", "USD at"),
+    purchase.replace("05/03/2026", "45/03/2026"),
+    "تم خصم 100 جم من حسابكم",
+  ])("reports what it cannot read: %s", (text) => {
+    expect(parseBankMessages(text)).toEqual({ found: [], unread: [text] });
+  });
+});
+
+describe("suggestCategory", () => {
+  const [item] = parseBankMessages(purchase).found;
+
+  it("guesses from the shop name", () => {
+    expect(suggestCategory(item, [])).toBe("Entertainment");
+    expect(suggestCategory({ ...item, note: "Unknown" }, [])).toBe("Other");
+  });
+
+  it("prefers the last category used for the shop", () => {
+    const past = { ...item, id: "x", category: "Fun" };
+    expect(suggestCategory(item, [past])).toBe("Fun");
+  });
+});

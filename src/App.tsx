@@ -2,6 +2,7 @@ import { lazy, useMemo, useState } from "react";
 import { useTransactions } from "./context/transactions-context";
 import { TransactionTable } from "./components/TransactionTable";
 import { TransactionModal } from "./components/TransactionModal";
+import { BankMessages } from "./features/bank-messages/BankMessages";
 import { DataBackup } from "./components/DataBackup";
 import { ThemeSelect } from "./components/ThemeSelect";
 import { StorageAlert } from "./components/StorageAlert";
@@ -205,6 +206,8 @@ export default function App() {
             </h2>
             <TransactionTable />
           </section>
+
+          <BankMessages />
 
           <DataBackup />
         </div>

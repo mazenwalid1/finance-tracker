@@ -135,6 +135,32 @@ describe("App", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
+  it("adds pasted bank messages once, with the chosen category", async () => {
+    const user = userEvent.setup();
+    const sms =
+      "Thank you for using BM card ***0000 now Debited by 75.50 EGP at SAMPLE SHOP on 05/03/2026 ,available now EGP 900.10";
+    renderApp();
+
+    const paste = async () => {
+      await user.click(screen.getByLabelText("Bank messages"));
+      await user.paste(sms);
+      await user.click(screen.getByRole("button", { name: "Read messages" }));
+    };
+
+    await paste();
+    const category = screen.getByLabelText("Category for SAMPLE SHOP");
+    await user.clear(category);
+    await user.type(category, "Clothes");
+    await user.click(screen.getByRole("button", { name: "Add 1 transaction" }));
+    expect(saved()).toMatchObject([
+      { type: "expense", amount: 75.5, category: "Clothes", note: "SAMPLE SHOP" },
+    ]);
+
+    await paste();
+    expect(screen.getByText(/1 already added/)).toBeVisible();
+    expect(saved()).toHaveLength(1);
+  });
+
   it("remembers the chosen theme", async () => {
     const user = userEvent.setup();
     renderApp();
