@@ -39,4 +39,7 @@
     <!-- The app works fully offline. Without this permission Android blocks it
          from sending anything, including when a library asks for it. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+
+    <!-- Asked for only when bank messages are turned on in Settings. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
 </manifest>
