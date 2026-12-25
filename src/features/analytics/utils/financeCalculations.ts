@@ -144,8 +144,8 @@ export const getFinancialInsights = (
       const increased = change > 0;
       insights.push({
         id: "expense-change",
-        title: `${Math.abs(change).toFixed(0)}% ${increased ? "increase" : "decrease"}`,
-        detail: `Your expenses ${increased ? "increased" : "decreased"} compared with last month.`,
+        title: `Spending is ${increased ? "up" : "down"} ${Math.abs(change).toFixed(0)}%`,
+        detail: "Compared with last month.",
         tone: increased ? "negative" : "positive",
       });
     }
@@ -155,8 +155,8 @@ export const getFinancialInsights = (
   if (categories.length > 0) {
     insights.push({
       id: "top-category",
-      title: categories[0].category,
-      detail: `Your highest spending category was ${categories[0].category}.`,
+      title: `Most went to ${categories[0].category}`,
+      detail: `${categories[0].percentage.toFixed(0)}% of what you spent this month.`,
       tone: "neutral",
     });
   }
@@ -166,8 +166,8 @@ export const getFinancialInsights = (
     if (current.savings > 0) {
       insights.push({
         id: "savings-rate",
-        title: `${savingsRate.toFixed(0)}% saved`,
-        detail: "You kept this share of your income this month.",
+        title: `You kept ${savingsRate.toFixed(0)}%`,
+        detail: "Of what came in this month.",
         tone: "positive",
       });
     }

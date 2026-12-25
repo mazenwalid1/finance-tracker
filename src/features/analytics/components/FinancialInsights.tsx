@@ -1,9 +1,15 @@
+import {
+  CircleAlert,
+  CircleCheck,
+  Info,
+  type LucideIcon,
+} from "lucide-react";
 import type { FinancialInsight } from "../types/analytics.types";
 
-const tones = {
-  positive: "border-l-income bg-income-soft",
-  negative: "border-l-expense bg-expense-soft",
-  neutral: "border-l-info bg-info-soft",
+const tones: Record<FinancialInsight["tone"], [LucideIcon, string]> = {
+  positive: [CircleCheck, "text-income-ink"],
+  negative: [CircleAlert, "text-expense-ink"],
+  neutral: [Info, "text-brand"],
 };
 
 export function FinancialInsights({
@@ -12,34 +18,23 @@ export function FinancialInsights({
   insights: FinancialInsight[];
 }) {
   return (
-    <section
-      aria-labelledby="insights-heading"
-      className="rounded-2xl border border-line bg-surface p-5"
-    >
-      <h2 id="insights-heading" className="text-base font-semibold">
-        Financial insights
-      </h2>
-      {insights.length === 0 ? (
-        <p className="mt-4 text-sm text-faint">
-          Add more income and expense activity to generate insights.
-        </p>
-      ) : (
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
-          {insights.map((insight) => (
-            <article
-              key={insight.id}
-              className={`border-l-4 rounded-xl px-4 py-3 ${tones[insight.tone]}`}
-            >
-              <h3 className="text-sm font-bold text-ink">
-                {insight.title}
-              </h3>
-              <p className="mt-1 text-xs leading-5 text-faint">
-                {insight.detail}
-              </p>
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
+    <ul className="space-y-4">
+      {insights.map(({ id, title, detail, tone }) => {
+        const [Icon, color] = tones[tone];
+        return (
+          <li key={id} className="flex gap-3">
+            <Icon
+              size={22}
+              aria-hidden="true"
+              className={`mt-0.5 shrink-0 ${color}`}
+            />
+            <div>
+              <h3 className="font-medium">{title}</h3>
+              <p className="text-sm text-muted">{detail}</p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -35,3 +35,27 @@ export const formatMonth = (monthKey: string) => {
     year: "numeric",
   }).format(new Date(year, month - 1, 1));
 };
+
+/** "Thu, Dec 10", with the year when it is not the current one. */
+export const formatDay = (iso: string) =>
+  new Date(iso + "T00:00:00").toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: iso.startsWith(`${new Date().getFullYear()}-`)
+      ? undefined
+      : "numeric",
+  });
+
+export const formatMoneyParts = (n: number) => {
+  const text = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(n);
+  const dot = text.lastIndexOf(".");
+  return {
+    currency: "EGP",
+    whole: text.slice(0, dot).replace("-", "\u2212"),
+    decimals: text.slice(dot),
+  };
+};

@@ -18,3 +18,15 @@ export const getCategories = (transactions: Transaction[]) => {
 export const matchCategory = (categories: string[], category: string) =>
   categories.find((item) => categoryKey(item) === categoryKey(category)) ??
   category;
+
+/** Category labels, the most used first. */
+export const getCategoriesByUse = (transactions: Transaction[]) => {
+  const uses = new Map<string, number>();
+  transactions.forEach(({ category }) => {
+    const key = categoryKey(category);
+    uses.set(key, (uses.get(key) ?? 0) + 1);
+  });
+  return getCategories(transactions).sort(
+    (a, b) => uses.get(categoryKey(b))! - uses.get(categoryKey(a))!,
+  );
+};

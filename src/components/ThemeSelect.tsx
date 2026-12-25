@@ -32,7 +32,7 @@ export function ThemeSelect() {
         applyTheme(next);
         setTheme(next);
       }}
-      className="min-h-11 rounded-xl border border-line-strong bg-surface px-3 text-sm font-medium text-muted"
+      className="field max-w-xs"
     >
       <option value="system">Device theme</option>
       <option value="light">Light</option>
