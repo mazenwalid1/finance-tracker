@@ -1,5 +1,6 @@
 import { categoryKey } from "../../lib/categories";
 import { sumMoney } from "../../lib/money";
+import { getMonthOf } from "../../lib/months";
 import type { Budget, Transaction } from "../../types";
 
 export const isBudgetList = (value: unknown): value is Budget[] =>
@@ -51,6 +52,7 @@ export const getBudgetStatuses = (
   budgets: Budget[],
   transactions: Transaction[],
   monthKey: string,
+  startDay = 1,
 ): BudgetStatus[] =>
   budgets
     .map((budget) => {
@@ -60,7 +62,7 @@ export const getBudgetStatuses = (
           .filter(
             (transaction) =>
               transaction.type === "expense" &&
-              transaction.date.startsWith(monthKey) &&
+              getMonthOf(transaction.date, startDay) === monthKey &&
               categoryKey(transaction.category) === key,
           )
           .map((transaction) => transaction.amount),

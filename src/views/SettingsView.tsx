@@ -6,14 +6,17 @@ import { BankMessages } from "../features/bank-messages/BankMessages";
 import { BankSmsSettings } from "../features/bank-messages/BankSmsSettings";
 import { useTransactions } from "../context/transactions-context";
 import { useBudgets } from "../features/budgets/budgets-context";
+import { MonthStartSelect } from "../features/month-start/MonthStartSelect";
 import { usePeople } from "../features/people/people-context";
 import type { BankSms } from "../features/bank-messages/useBankSms";
 
 export function SettingsView({
   bankSms,
+  onMonthStart,
   onDeleteAll,
 }: {
   bankSms: BankSms;
+  onMonthStart: (day: number) => void;
   onDeleteAll: () => void;
 }) {
   const { transactions } = useTransactions();
@@ -36,11 +39,14 @@ export function SettingsView({
           </details>
         </Section>
       )}
+      <Section title="Month">
+        <MonthStartSelect onChange={onMonthStart} />
+      </Section>
       <Section title="Theme">
         <ThemeSelect />
       </Section>
       <Section title="Backup">
-        <DataBackup />
+        <DataBackup onMonthStart={onMonthStart} />
       </Section>
       <Section title="Delete all data">
         <p className="text-muted">

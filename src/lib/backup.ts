@@ -2,6 +2,7 @@ import { isBudgetList } from "../features/budgets/budgetCalculations";
 import { isPersonList } from "../features/people/people";
 import type { Budget, Person, Transaction } from "../types";
 import { DAY_MS } from "./dates";
+import { isStartDay } from "./months";
 import { isTransactionList } from "./transactions";
 
 const APP = "finance-tracker";
@@ -11,6 +12,8 @@ export type Backup = {
   transactions: Transaction[];
   budgets: Budget[];
   people: Person[];
+  /** The day months start on. */
+  monthStart?: number;
 };
 
 export const createBackup = (backup: Backup, now = new Date()) =>
@@ -59,7 +62,16 @@ export function parseBackup(text: string): Backup {
   if (!isPersonList(people)) {
     throw new Error("This backup contains damaged people.");
   }
-  return { transactions: file.transactions, budgets, people };
+  const { monthStart } = file;
+  if (monthStart !== undefined && !isStartDay(monthStart)) {
+    throw new Error("This backup contains damaged settings.");
+  }
+  return {
+    transactions: file.transactions,
+    budgets,
+    people,
+    ...(monthStart !== undefined && { monthStart }),
+  };
 }
 
 /** Incoming transactions that are not already saved. */

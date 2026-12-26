@@ -4,6 +4,7 @@ import { Khayamiya } from "../../../components/Khayamiya";
 import { Money } from "../../../components/Money";
 import { formatDate, formatMoney, formatMonth } from "../../../lib/format";
 import { formatAbout, type Forecast } from "../../forecast/forecast";
+import { MonthDates } from "../../month-start/MonthDates";
 import type { MonthComparison } from "../types/analytics.types";
 
 const describeChange = ({ percentChange }: MonthComparison) => {
@@ -87,6 +88,7 @@ export function MonthHero({
             <ChevronRight size={22} aria-hidden="true" />
           </button>
         </div>
+        <MonthDates month={month} className="text-hero-soft" />
 
         <h1 className="mt-5 text-hero-soft">
           {over ? "Spent more than came in, by" : "Left this month"}

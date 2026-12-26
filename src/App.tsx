@@ -7,17 +7,19 @@ import { useTransactions } from "./context/transactions-context";
 import { DeleteAllSheet } from "./components/DeleteAllSheet";
 import { DemoNotice } from "./demo/DemoNotice";
 import { isDemo } from "./demo/isDemo";
-import { getMonthEnd } from "./features/analytics/utils/financeCalculations";
 import { getSameShop } from "./features/bank-messages/suggestCategory";
 import { useBankSms } from "./features/bank-messages/useBankSms";
 import { Budgets } from "./features/budgets/Budgets";
 import { BudgetSheet } from "./features/budgets/BudgetSheet";
+import { useMonthStart } from "./features/month-start/month-start-context";
 import { PersonSheet } from "./features/people/PersonSheet";
 import { usePeople } from "./features/people/people-context";
 import { useBudgets } from "./features/budgets/budgets-context";
 import { useAndroid } from "./hooks/useAndroid";
 import { useTopBar } from "./hooks/useTopBar";
 import { useRoute } from "./hooks/useRoute";
+import { toLocalIsoDate } from "./lib/dates";
+import { getMonthOf, getMonthRange } from "./lib/months";
 import { deleteOldCopy } from "./lib/storage";
 import type { Budget, Transaction } from "./types";
 import { Activity } from "./views/Activity";
@@ -77,8 +79,16 @@ export default function App() {
         : deletingAll
           ? () => setDeletingAll(false)
           : null;
-  const { key, view, month, filter, setMonth, openActivity } =
-    useRoute(closeDialog);
+  const { startDay, setStartDay, currentMonth } = useMonthStart();
+  const {
+    key,
+    view,
+    month,
+    filter,
+    setMonth,
+    replaceMonth,
+    openActivity,
+  } = useRoute(closeDialog, currentMonth);
   const topBar = useTopBar(hero, view === "home");
 
   useAndroid({
@@ -153,13 +163,15 @@ export default function App() {
     );
   };
 
-  const openMonth = (category: string, bank?: string) =>
+  const openMonth = (category: string, bank?: string) => {
+    const { from, to } = getMonthRange(month, startDay);
     openActivity({
       category,
       bank,
-      dateFrom: `${month}-01`,
-      dateTo: getMonthEnd(month),
+      dateFrom: from,
+      dateTo: to,
     });
+  };
 
   return (
     <>
@@ -223,6 +235,10 @@ export default function App() {
           {view === "settings" && (
             <SettingsView
               bankSms={bankSms}
+              onMonthStart={(day) => {
+                setStartDay(day);
+                replaceMonth(getMonthOf(toLocalIsoDate(new Date()), day));
+              }}
               onDeleteAll={() => setDeletingAll(true)}
             />
           )}

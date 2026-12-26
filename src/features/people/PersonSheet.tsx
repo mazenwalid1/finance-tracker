@@ -6,6 +6,8 @@ import { formatMoney, formatMonth } from "../../lib/format";
 import { sumMoney } from "../../lib/money";
 import type { Transaction } from "../../types";
 import { getBanks } from "../banks/banks";
+import { useMonthStart } from "../month-start/month-start-context";
+import { MonthDates } from "../month-start/MonthDates";
 import { getPeopleMonth, type ResolvedPerson } from "./people";
 import { usePeople } from "./people-context";
 
@@ -24,6 +26,7 @@ export function PersonSheet({
   const { transactions } = useTransactions();
   const { people, personOf, findByName, rename, setExcluded, join, split } =
     usePeople();
+  const { startDay } = useMonthStart();
   /** What is typed in the name field, until it is saved. */
   const [draft, setDraft] = useState<string | null>(null);
   const name = draft ?? person.name;
@@ -33,7 +36,7 @@ export function PersonSheet({
     sent = 0,
     received = 0,
     transactions: items = [],
-  } = getPeopleMonth(transactions, personOf, month).find(
+  } = getPeopleMonth(transactions, personOf, month, startDay).find(
     (item) => item.person.id === person.id,
   ) ?? {};
   const manyBanks = getBanks(transactions).length > 0;
@@ -69,7 +72,10 @@ export function PersonSheet({
       )}
 
       <section>
-        <h3 className="mb-2 font-medium">{formatMonth(month)}</h3>
+        <div className="mb-2">
+          <h3 className="font-medium">{formatMonth(month)}</h3>
+          <MonthDates month={month} />
+        </div>
         <dl className="space-y-1 text-muted [&_dd]:text-ink [&>div]:flex [&>div]:justify-between [&>div]:gap-3">
           <div>
             <dt>You sent</dt>

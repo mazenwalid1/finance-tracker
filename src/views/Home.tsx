@@ -8,7 +8,6 @@ import { MonthHero } from "../features/analytics/components/MonthHero";
 import {
   getCategorySpending,
   getComparison,
-  getMonthKey,
   getMonthOptions,
 } from "../features/analytics/utils/financeCalculations";
 import { BankSmsSettings } from "../features/bank-messages/BankSmsSettings";
@@ -24,6 +23,7 @@ import { useBudgets } from "../features/budgets/budgets-context";
 import { getBanks } from "../features/banks/banks";
 import { BanksSection } from "../features/banks/BanksSection";
 import { PeopleSection } from "../features/people/PeopleSection";
+import { useMonthStart } from "../features/month-start/month-start-context";
 import { usePeople } from "../features/people/people-context";
 import { toLocalIsoDate } from "../lib/dates";
 import type { Transaction } from "../types";
@@ -59,18 +59,19 @@ export function Home({
   const { transactions } = useTransactions();
   const { budgets } = useBudgets();
   const { isCounted } = usePeople();
+  const { startDay, currentMonth } = useMonthStart();
   const counted = transactions.filter(isCounted);
 
-  const budgetStatuses = getBudgetStatuses(budgets, counted, month);
+  const budgetStatuses = getBudgetStatuses(budgets, counted, month, startDay);
   const today = toLocalIsoDate(new Date());
-  const pace = today.startsWith(month) ? getPace(counted, today) : null;
+  const pace = month === currentMonth ? getPace(counted, today, startDay) : null;
   const warnings = pace && getBudgetWarnings(budgetStatuses, today, pace);
   // Every budget with a warning, then the most used ones.
   const topBudgets = [
     ...budgetStatuses.filter(({ category }) => warnings?.has(category)),
     ...budgetStatuses.filter(({ category }) => !warnings?.has(category)),
   ].slice(0, Math.max(BUDGETS, warnings?.size ?? 0));
-  const categories = getCategorySpending(counted, month);
+  const categories = getCategorySpending(counted, month, startDay);
   const manyBanks = getBanks(transactions).length > 0;
   const recent = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
@@ -81,19 +82,19 @@ export function Home({
       <MonthHero
         ref={heroRef}
         month={month}
-        months={getMonthOptions(transactions, getMonthKey(new Date()))}
+        months={getMonthOptions(transactions, currentMonth, startDay)}
         onMonthChange={onMonthChange}
         outlook={
           pace && pace.daysLeft > 0 && transactions.length > 0
             ? {
                 monthEnd: pace.monthEnd,
-                forecast: getForecast(counted, today, pace),
+                forecast: getForecast(counted, pace),
               }
             : undefined
         }
-        income={getComparison(counted, month, "income")}
-        expenses={getComparison(counted, month, "expenses")}
-        savings={getComparison(counted, month, "savings")}
+        income={getComparison(counted, month, "income", startDay)}
+        expenses={getComparison(counted, month, "expenses", startDay)}
+        savings={getComparison(counted, month, "savings", startDay)}
       />
 
       {transactions.length === 0 && bankSms.available ? (
