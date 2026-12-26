@@ -7,6 +7,10 @@ const purchase =
   "Thank you for using BM card ***0000 now Debited by 1,250.75 EGP at SAMPLE CINEMA 2 on 05/03/2026 ,available now EGP 900.10 For more account info join  https://example.com/online";
 const transfer =
   "تم إضافة تحويل لحظي لحسابكم رقم xxx0000 بمبلغ 300 جم من اسم للتجربة رقم مرجعي 100000000001 يوم 2026-03-04 الساعه 14:48 للمزيد اتصل علي 19888";
+const sent =
+  "تم تنفيذ تحويل لحظي من حسابكم رقم xxx0000 بمبلغ 140 جم إلى SAMPLE A**** رقم مرجعي 200000000001 يوم 2026-03-10 الساعه 23:59 للمزيد اتصل ب 19888";
+const cancellation =
+  "تم إلغاء تحويل مبلغ من حساب رقم xxx0000 بمبلغ 140 جم رقم مرجعي 200000000001 يوم 2026-03-10 الساعه 23:59 من خلال شبكة التحويل اللحظي للمزيد اتصل علي 19888";
 const code =
   "عميلنا العزيز، برجاء عدم الافصاح عن الكود OTP: 00000 الصالح لمره واحدة لإتمام معاملة الدفع بمبلغ EGP 1250.75 من SAMPLE CINEMA 2 بطاقة رقم xxxx-xxxx-xxxx-0000";
 const offer =
@@ -52,9 +56,33 @@ describe("parseBankMessages", () => {
     });
   });
 
+  it("reads a sent transfer", () => {
+    const { found, unread } = parseBankMessages(sent);
+    expect(found).toMatchObject([
+      { type: "expense", amount: 140, date: "2026-03-10", note: "SAMPLE A" },
+    ]);
+    expect(unread).toEqual([]);
+    expect(suggestCategory(found[0], [])).toBe("Transfers");
+  });
+
+  it("names a sent transfer when the bank hides the whole name", () => {
+    const hidden = sent.replace("SAMPLE A****", "***** *** ****");
+    expect(parseBankMessages(hidden).found[0].note).toBe("Instant transfer");
+  });
+
+  it("drops a sent transfer that was cancelled", () => {
+    const other = sent.replace("200000000001", "200000000002");
+    const result = parseBankMessages(`${sent}\n${cancellation}\n${other}`);
+    expect(result.found).toHaveLength(1);
+    expect(result.found[0].id).toBe(parseBankMessages(other).found[0].id);
+    expect(result.cancelled).toEqual([parseBankMessages(sent).found[0].id]);
+    expect(result.unread).toEqual([]);
+  });
+
   it("ignores one-time codes and offers", () => {
     expect(parseBankMessages(`${code}\n${offer}`)).toEqual({
       found: [],
+      cancelled: [],
       unread: [],
     });
   });
@@ -84,7 +112,11 @@ describe("parseBankMessages", () => {
     purchase.replace("05/03/2026", "45/03/2026"),
     "تم خصم 100 جم من حسابكم",
   ])("reports what it cannot read: %s", (text) => {
-    expect(parseBankMessages(text)).toEqual({ found: [], unread: [text] });
+    expect(parseBankMessages(text)).toEqual({
+      found: [],
+      cancelled: [],
+      unread: [text],
+    });
   });
 });
 

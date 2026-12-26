@@ -18,10 +18,14 @@ export function readBankSms(
   const senders = new Set(knownSenders);
   const parsed = messages.map((sms) => {
     const result = parseBankMessages(sms.text);
-    if (result.found.length > 0) senders.add(sms.sender);
+    if (result.found.length + result.cancelled.length > 0) {
+      senders.add(sms.sender);
+    }
     return { sms, ...result };
   });
 
+  // A cancellation is a separate, later message.
+  const cancelled = new Set(parsed.flatMap((item) => item.cancelled));
   const categories = getCategories(transactions);
   const found = parsed.flatMap((item) =>
     item.found.map((transaction) => ({
@@ -34,7 +38,11 @@ export function readBankSms(
   );
 
   return {
-    added: getMissingTransactions(transactions, found),
+    added: getMissingTransactions(transactions, found).filter(
+      ({ id }) => !cancelled.has(id),
+    ),
+    /** Saved transfers that the bank cancelled since. */
+    removed: transactions.filter(({ id }) => cancelled.has(id)),
     senders: [...senders],
     unread: parsed
       .filter(

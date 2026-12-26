@@ -12,7 +12,7 @@ type Review = BankTransaction & { category: string };
 const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 export function BankMessages() {
-  const { transactions, restore } = useTransactions();
+  const { transactions, restore, remove } = useTransactions();
   const [text, setText] = useState("");
   const [review, setReview] = useState<Review[]>([]);
   const [unread, setUnread] = useState<string[]>([]);
@@ -28,11 +28,17 @@ export function BankMessages() {
     }));
     const missing = getMissingTransactions(transactions, items) as Review[];
     const known = items.length - missing.length;
+    const cancelled = transactions.filter(({ id }) =>
+      result.cancelled.includes(id),
+    );
+    if (cancelled.length > 0) remove(...cancelled.map(({ id }) => id));
 
     setReview(missing);
     setUnread(result.unread);
     setMessage(
-      items.length === 0
+      cancelled.length > 0
+        ? `Removed ${count(cancelled.length, "cancelled transfer")}. Found ${count(missing.length, "new transaction")}.`
+        : items.length === 0
         ? "No transactions found. One-time codes and offers are ignored."
         : known > 0
           ? `Found ${count(missing.length, "new transaction")}. ${known} already added.`
