@@ -120,6 +120,58 @@ describe("parseBankMessages", () => {
   });
 });
 
+describe("Al Ahly messages", () => {
+  const bought =
+    "تم خصم EGP 1,710.5 من بطاقة المدفوعة مقدما رقم 0000 عند GEIDEA*SAMPLE REST يوم 05/03/26 الساعه 19:21 المتاح 900.10EGP للمزيد إتصل ب ١٩٦٢٣";
+  const received =
+    "تم إضافة تحويل لحظي لبطاقتكم مسبقة الدفع بمبلغ 60.00 جم من اسم للتجربة رقم مرجعي 300000000001 يوم 24-12 الساعة 19:30 للمزيد اتصل بـ 19623";
+  const sentOut =
+    "تم تنفيذ تحويل لحظي من بطاقتكم مسبقة الدفع بمبلغ 180.00 جم إلى Sample A******* B**** رقم مرجعي 400000000001 يوم 18-12 الساعة 15:50 للمزيد اتصل بـ 19623";
+  const secret =
+    "هذا الكود سري 000000. يرجى عدم مشاركته مع أي شخص آخر، وهو مخصص لعملية الشراء التي تقوم بها الآن بمبلغ EGP 265.00 عند التاجر SAMPLE APP في 12:06 09.12.2026 بالبطاقة رقم 0000.";
+
+  it("reads a purchase and both kinds of transfer", () => {
+    const chat = [bought, received, secret, sentOut].join("\n");
+    const { found, unread } = parseBankMessages(chat, new Date(2026, 11, 26));
+    expect(found).toMatchObject([
+      { type: "income", amount: 60, date: "2026-12-24", note: "اسم للتجربة" },
+      { type: "expense", amount: 180, date: "2026-12-18", note: "Sample A B" },
+      { type: "expense", amount: 1710.5, date: "2026-03-05", note: "SAMPLE REST" },
+    ]);
+    expect(unread).toEqual([]);
+    expect(found.map((item) => suggestCategory(item, []))).toEqual([
+      "Transfers",
+      "Transfers",
+      "Food",
+    ]);
+  });
+
+  it("keeps equal purchases on one day apart", () => {
+    const later = bought.replace("19:21", "20:05");
+    expect(parseBankMessages(`${bought}\n${later}`).found).toHaveLength(2);
+  });
+
+  it("takes the year from when the message was received", () => {
+    const read = (day: string, date: Date) =>
+      parseBankMessages(received.replace("24-12", day), date).found[0];
+    const inJanuary = read("31-12", new Date(2027, 0, 1));
+    expect(inJanuary.date).toBe("2026-12-31");
+    expect(read("01-01", new Date(2027, 0, 1)).date).toBe("2027-01-01");
+    expect(read("29-02", new Date(2027, 0, 1)).date).toBe("2024-02-29");
+    // Pasting it later must not add it again.
+    expect(read("31-12", new Date(2027, 5, 1)).id).toBe(inJanuary.id);
+  });
+
+  it("reports an impossible date and another currency", () => {
+    const wrong = received.replace("24-12", "45-12");
+    const foreign = bought.replace("EGP 1,710.5", "USD 20");
+    expect(parseBankMessages(`${wrong}\n${foreign}`)).toMatchObject({
+      found: [],
+      unread: [wrong, foreign.replace("١٩٦٢٣", "19623")],
+    });
+  });
+});
+
 describe("suggestCategory", () => {
   const [item] = parseBankMessages(purchase).found;
 

@@ -17,7 +17,7 @@ export function readBankSms(
 ) {
   const senders = new Set(knownSenders);
   const parsed = messages.map((sms) => {
-    const result = parseBankMessages(sms.text);
+    const result = parseBankMessages(sms.text, new Date(sms.date));
     if (result.found.length + result.cancelled.length > 0) {
       senders.add(sms.sender);
     }
