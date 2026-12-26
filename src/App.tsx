@@ -6,6 +6,7 @@ import { Toast } from "./components/Toast";
 import { useTransactions } from "./context/transactions-context";
 import { DemoNotice } from "./demo/DemoNotice";
 import { isDemo } from "./demo/isDemo";
+import { getMonthEnd } from "./features/analytics/utils/financeCalculations";
 import { getSameShop } from "./features/bank-messages/suggestCategory";
 import { useBankSms } from "./features/bank-messages/useBankSms";
 import { Budgets } from "./features/budgets/Budgets";
@@ -109,11 +110,12 @@ export default function App() {
     );
   };
 
-  const openCategory = (category: string) =>
+  const openMonth = (category: string, bank?: string) =>
     openActivity({
       category,
+      bank,
       dateFrom: `${month}-01`,
-      dateTo: `${month}-31`,
+      dateTo: getMonthEnd(month),
     });
 
   return (
@@ -147,7 +149,8 @@ export default function App() {
               onMonthChange={setMonth}
               onAdd={() => setDialog("new")}
               onEdit={setDialog}
-              onCategory={openCategory}
+              onCategory={(category) => openMonth(category)}
+              onBank={(bank) => openMonth("", bank)}
               onPerson={setPersonName}
             />
           )}
@@ -171,7 +174,7 @@ export default function App() {
             <Trends
               month={month}
               onMonthChange={setMonth}
-              onCategory={openCategory}
+              onCategory={(category) => openMonth(category)}
             />
           )}
           {view === "settings" && <SettingsView bankSms={bankSms} />}

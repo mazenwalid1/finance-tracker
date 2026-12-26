@@ -6,18 +6,25 @@ import { suggestCategory } from "./suggestCategory";
 
 export type Sms = { sender: string; text: string; date: number };
 
-/** Saved transfers without the bank's spelling of the name, with it added. */
-export function readPartyNames(messages: Sms[], transactions: Transaction[]) {
-  const names = new Map(
+/** Saved transactions that lack the bank or a name, with those added. */
+export function readMissingDetails(
+  messages: Sms[],
+  transactions: Transaction[],
+) {
+  const details = new Map(
     messages.flatMap((sms) =>
       parseBankMessages(sms.text, new Date(sms.date)).found.map(
-        ({ id, party }) => [id, party] as const,
+        ({ id, party, bank }) => [id, { party, bank }] as const,
       ),
     ),
   );
   return transactions.flatMap((item) => {
-    const party = item.party === undefined ? names.get(item.id) : undefined;
-    return party ? [{ ...item, party }] : [];
+    const found = details.get(item.id);
+    if (!found) return [];
+    const party = item.party ?? found.party;
+    const bank = item.bank ?? found.bank;
+    if (party === item.party && bank === item.bank) return [];
+    return [{ ...item, ...(party && { party }), bank }];
   });
 }
 

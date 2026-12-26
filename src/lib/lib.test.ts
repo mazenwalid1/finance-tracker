@@ -70,9 +70,9 @@ describe("backup", () => {
 
 describe("createCsv", () => {
   it("quotes text and disarms formulas", () => {
-    const csv = createCsv([{ ...transaction, note: '=SUM(A1) "x"' }]);
+    const csv = createCsv([{ ...transaction, note: '=SUM(A1) "x"', bank: "Arab Bank" }]);
     expect(csv.split("\r\n")[1]).toBe(
-      `"2026-02-01","expense","Food","'=SUM(A1) ""x""","12.5"`,
+      `"2026-02-01","expense","Food","'=SUM(A1) ""x""","12.5","Arab Bank"`,
     );
   });
 });

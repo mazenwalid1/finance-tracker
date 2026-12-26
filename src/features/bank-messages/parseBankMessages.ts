@@ -22,6 +22,7 @@ export type ParseResult = {
 };
 
 type Pattern = {
+  bank: string;
   type: Transaction["type"];
   /** Without a day, the transaction gets the day the message was received. */
   regex: RegExp;
@@ -41,6 +42,7 @@ const SLASH_DATE = String.raw`(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{4})`;
 const PATTERNS: Pattern[] = [
   // Banque Misr
   {
+    bank: "Banque Misr",
     type: "expense",
     regex: new RegExp(
       String.raw`BM\s+card\s+\**\d+\s+now\s+Debited\s+by\s+${AMOUNT}\s*EGP\s+(?:at|on)\s+(?<party>.+?)\s+on\s+(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{4})(?:\s*,\s*available\s+now\s+EGP\s*[\d,]+(?:\.\d+)?)?`,
@@ -48,6 +50,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Banque Misr",
     type: "income",
     transfer: true,
     regex: new RegExp(
@@ -56,6 +59,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Banque Misr",
     type: "expense",
     transfer: true,
     byReference: true,
@@ -66,6 +70,7 @@ const PATTERNS: Pattern[] = [
   },
   // National Bank of Egypt (Al Ahly). Its transfers leave out the year.
   {
+    bank: "Al Ahly",
     type: "expense",
     regex: new RegExp(
       String.raw`تم\s+خصم\s+EGP\s*${AMOUNT}\s+من\s+بطاقة\s+المدفوعة\s+مقدما\s+رقم\s+\S+\s+عند\s+(?<party>.+?)\s+يوم\s+(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{2})(?!\d)(?:\s+الساع[ةه]\s+[\d:]+)?(?:\s+المتاح\s+[\d,]+(?:\.\d+)?\s*EGP)?`,
@@ -73,6 +78,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Al Ahly",
     type: "income",
     transfer: true,
     regex: new RegExp(
@@ -81,6 +87,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Al Ahly",
     type: "expense",
     transfer: true,
     byReference: true,
@@ -91,6 +98,7 @@ const PATTERNS: Pattern[] = [
   },
   // Arab Bank
   {
+    bank: "Arab Bank",
     type: "expense",
     regex: new RegExp(
       // The shop must not run on into the next message.
@@ -99,6 +107,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Arab Bank",
     type: "income",
     regex: new RegExp(
       String.raw`تم\s+عكس\s+حركة\s+بمبلغ\s+${AMOUNT}\s*جنيه\s+مصري\s+من\s+(?<party>.+?)\s+بتاريخ\s+(?<day>\d{1,2})-(?<month>\p{L}+)-(?<year>\d{4})\s+لبطاقتك\s+#?\s*\S+(?:\s+الرصيد\s+المتوفر\s+-?${NUMBER}\s*جنيه)?`,
@@ -106,6 +115,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Arab Bank",
     type: "expense",
     note: "ATM withdrawal",
     regex: new RegExp(
@@ -114,6 +124,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Arab Bank",
     type: "income",
     note: "ATM withdrawal cancelled",
     regex: new RegExp(
@@ -122,6 +133,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Arab Bank",
     type: "expense",
     note: UNNAMED_SHOP,
     regex: new RegExp(
@@ -130,6 +142,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Arab Bank",
     type: "income",
     note: "Salary",
     regex: new RegExp(
@@ -138,6 +151,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Arab Bank",
     type: "income",
     transfer: true,
     regex: new RegExp(
@@ -146,6 +160,7 @@ const PATTERNS: Pattern[] = [
     ),
   },
   {
+    bank: "Arab Bank",
     type: "expense",
     transfer: true,
     byReference: true,
@@ -190,6 +205,10 @@ const createId = (message: string) => {
   b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return `sms-${(4294967296 * (2097151 & b) + (a >>> 0)).toString(36)}`;
 };
+
+/** Whether it was read from a message, not added by hand. */
+export const isFromMessage = ({ id }: Pick<Transaction, "id">) =>
+  id.startsWith("sms-") || id.startsWith(TRANSFER_ID);
 
 const createTransferId = (reference: string) =>
   `${TRANSFER_ID}${createId(reference)}`;
@@ -269,7 +288,7 @@ export function parseBankMessages(
   let rest = normalize(input);
   const found = new Map<string, BankTransaction>();
 
-  PATTERNS.forEach(({ type, regex, note, transfer, byReference }) => {
+  PATTERNS.forEach(({ bank, type, regex, note, transfer, byReference }) => {
     rest = rest.replace(regex, (message: string, ...args: unknown[]) => {
       const groups = args.at(-1) as Record<string, string>;
       const amount = Number(groups.amount.replaceAll(",", ""));
@@ -292,6 +311,7 @@ export function parseBankMessages(
         amount,
         date,
         note: note ?? cleanParty(groups.party),
+        bank,
         ...(transfer && { party: groups.party.replace(/\s+/g, " ").trim() }),
       });
       return "";

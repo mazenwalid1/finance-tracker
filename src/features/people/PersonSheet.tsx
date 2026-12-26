@@ -5,6 +5,7 @@ import { useTransactions } from "../../context/transactions-context";
 import { formatMoney, formatMonth } from "../../lib/format";
 import { sumMoney } from "../../lib/money";
 import type { Transaction } from "../../types";
+import { getBanks } from "../banks/banks";
 import { getPeopleMonth, type ResolvedPerson } from "./people";
 import { usePeople } from "./people-context";
 
@@ -35,6 +36,7 @@ export function PersonSheet({
   } = getPeopleMonth(transactions, personOf, month).find(
     (item) => item.person.id === person.id,
   ) ?? {};
+  const manyBanks = getBanks(transactions).length > 0;
   const difference = sumMoney([received, -sent]);
 
   const others = people
@@ -92,6 +94,7 @@ export function PersonSheet({
               key={transaction.id}
               transaction={transaction}
               showDate
+              showBank={manyBanks}
               onEdit={onEdit}
             />
           ))}

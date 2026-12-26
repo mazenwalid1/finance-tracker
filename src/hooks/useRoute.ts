@@ -6,6 +6,7 @@ export type View = (typeof VIEWS)[number];
 
 export type ActivityFilter = {
   category: string;
+  bank?: string;
   dateFrom: string;
   dateTo: string;
 };
@@ -14,7 +15,7 @@ export type ActivityFilter = {
 type Entry = {
   key: string;
   month: string;
-  /** Set when a category was opened from another screen. */
+  /** Set when a category or bank was opened from another screen. */
   filter: ActivityFilter | null;
 };
 
@@ -44,7 +45,7 @@ const readRoute = (month: string) => {
 };
 
 /**
- * The current screen, month and opened category. Each change is a step in the
+ * The current screen, month and opened category or bank. Each change is a step in the
  * browser's history, so Back undoes the last one.
  */
 export function useRoute(closeDialog: (() => void) | null) {

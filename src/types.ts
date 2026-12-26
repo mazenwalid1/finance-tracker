@@ -9,6 +9,8 @@ export type Transaction = {
   note?: string;
   /** For bank transfers: the other person's name as the bank wrote it. */
   party?: string;
+  /** The bank whose message this came from, or the one you picked. */
+  bank?: string;
 };
 
 /** Choices made for someone in your transfers. */

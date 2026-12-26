@@ -6,18 +6,24 @@ import { CategoryIcon } from "./CategoryIcon";
 export function TransactionRow({
   transaction,
   showDate = false,
+  showBank = false,
   onEdit,
 }: {
   transaction: Transaction;
   showDate?: boolean;
+  showBank?: boolean;
   onEdit: (transaction: Transaction) => void;
 }) {
   const { isCounted } = usePeople();
   const { type, amount, category, date } = transaction;
   const note = transaction.note?.trim();
   const income = type === "income";
-  const detail = [note ? category : "", showDate ? formatDate(date) : "",
-    isCounted(transaction) ? "" : "Not counted"]
+  const detail = [
+    note ? category : "",
+    showDate ? formatDate(date) : "",
+    showBank ? transaction.bank : "",
+    isCounted(transaction) ? "" : "Not counted",
+  ]
     .filter(Boolean)
     .join(" · ");
 

@@ -11,13 +11,14 @@ const escapeCell = (value: string | number) => {
 
 export const createCsv = (transactions: Transaction[]) => {
   const rows = [
-    ["Date", "Type", "Category", "Note", "Amount"],
-    ...transactions.map(({ date, type, category, note, amount }) => [
+    ["Date", "Type", "Category", "Note", "Amount", "Bank"],
+    ...transactions.map(({ date, type, category, note, amount, bank }) => [
       date,
       type,
       category,
       note ?? "",
       amount,
+      bank ?? "",
     ]),
   ];
   // The byte order mark makes Excel read the file as UTF-8.

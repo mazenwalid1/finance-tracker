@@ -129,7 +129,7 @@ export function BankMessages() {
                   <p dir="auto" className="truncate text-left font-medium">
                     {item.note}
                   </p>
-                  <p className="text-sm text-muted">{formatDate(item.date)}</p>
+                  <p className="text-sm text-muted">{formatDate(item.date)} · {item.bank}</p>
                 </div>
                 <span
                   className={`font-medium ${item.type === "income" ? "text-income-ink" : ""}`}

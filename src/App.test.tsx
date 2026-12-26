@@ -242,6 +242,46 @@ describe("App", () => {
     expect(screen.getByLabelText("Category")).toHaveValue("Rent");
   });
 
+  it("shows each bank on its own once there are two", async () => {
+    const user = userEvent.setup();
+    const date = toLocalIsoDate(new Date());
+    const list = [
+      { ...rent, id: "a", date, amount: 100, note: "One", bank: "Al Ahly" },
+      { ...rent, id: "b", date, amount: 250, note: "Two", bank: "Arab Bank" },
+      { ...rent, id: "c", date, amount: 30, note: "Three" },
+    ];
+    localStorage.setItem("transactions", JSON.stringify([list[0], list[2]]));
+    const { unmount } = renderApp();
+    expect(screen.queryByRole("heading", { name: "Banks" })).toBeNull();
+    unmount();
+
+    localStorage.setItem("transactions", JSON.stringify(list));
+    renderApp();
+    const section = within(
+      screen.getByRole("heading", { name: "Banks" }).closest("section")!,
+    );
+    expect(
+      section
+        .getAllByRole("button")
+        .map((b) => b.textContent!.replace(/\s/g, " ")),
+    ).toEqual([
+      "Al AhlyCame inEGP 0.00SpentEGP 100.00",
+      "Arab BankCame inEGP 0.00SpentEGP 250.00",
+      "No bankCame inEGP 0.00SpentEGP 30.00",
+    ]);
+
+    await user.click(section.getByRole("button", { name: /^Arab Bank/ }));
+    expect(await screen.findByText(/^1 of 3 shown/)).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Bank"), "No bank");
+    await user.click(screen.getByRole("button", { name: /Three/ }));
+    await user.selectOptions(
+      screen.getByLabelText("Bank (optional)"),
+      "Al Ahly",
+    );
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(saved()[2].bank).toBe("Al Ahly");
+  });
+
   it("goes back one step at a time", async () => {
     const user = userEvent.setup();
     const today = toLocalIsoDate(new Date());

@@ -21,6 +21,8 @@ import {
   getPace,
 } from "../features/forecast/forecast";
 import { useBudgets } from "../features/budgets/budgets-context";
+import { getBanks } from "../features/banks/banks";
+import { BanksSection } from "../features/banks/BanksSection";
 import { PeopleSection } from "../features/people/PeopleSection";
 import { usePeople } from "../features/people/people-context";
 import { toLocalIsoDate } from "../lib/dates";
@@ -41,6 +43,7 @@ export function Home({
   onAdd,
   onEdit,
   onCategory,
+  onBank,
   onPerson,
 }: {
   heroRef: Ref<HTMLElement>;
@@ -50,6 +53,7 @@ export function Home({
   onAdd: () => void;
   onEdit: (transaction: Transaction) => void;
   onCategory: (category: string) => void;
+  onBank: (bank: string) => void;
   onPerson: (name: string) => void;
 }) {
   const { transactions } = useTransactions();
@@ -67,6 +71,7 @@ export function Home({
     ...budgetStatuses.filter(({ category }) => !warnings?.has(category)),
   ].slice(0, Math.max(BUDGETS, warnings?.size ?? 0));
   const categories = getCategorySpending(counted, month);
+  const manyBanks = getBanks(transactions).length > 0;
   const recent = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, RECENT);
@@ -174,6 +179,12 @@ export function Home({
             <BackupReminder />
           </div>
 
+          <BanksSection
+            transactions={counted}
+            month={month}
+            onBank={onBank}
+          />
+
           <PeopleSection month={month} onPerson={onPerson} />
 
           <Section
@@ -190,6 +201,7 @@ export function Home({
                   key={transaction.id}
                   transaction={transaction}
                   showDate
+                  showBank={manyBanks}
                   onEdit={onEdit}
                 />
               ))}
