@@ -103,7 +103,7 @@ export function Budgets({
           limit applies every month.
         </p>
       ) : (
-        <ul className="grid gap-x-14 gap-y-7 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-x-14 gap-y-7 lg:grid-cols-2">
           {statuses.map((budget) => (
             <BudgetRow
               key={budget.category}
@@ -117,7 +117,7 @@ export function Budgets({
       <form
         noValidate
         onSubmit={handleSubmit(onSubmit)}
-        className="mt-10 grid max-w-2xl items-start gap-4 rounded-2xl bg-sunk p-5 sm:grid-cols-[1fr_1fr_auto]"
+        className="mt-10 grid max-w-2xl grid-cols-1 items-start gap-4 rounded-2xl bg-sunk p-5 sm:grid-cols-[1fr_1fr_auto]"
       >
         <label className="field-label">
           Budget category

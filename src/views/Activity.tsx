@@ -207,7 +207,7 @@ export function Activity({
               <summary className="w-fit py-2 text-sm font-medium text-brand">
                 Category and dates
               </summary>
-              <div className="grid gap-3 pt-1 pb-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 pt-1 pb-2 sm:grid-cols-3">
                 <label className="field-label">
                   Category
                   <select
