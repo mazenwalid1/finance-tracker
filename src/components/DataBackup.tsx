@@ -2,12 +2,10 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { useTransactions } from "../context/transactions-context";
 import { getMissingBudgets } from "../features/budgets/budgetCalculations";
 import { useBudgets } from "../features/budgets/budgets-context";
-import {
-  createBackup,
-  getMissingTransactions,
-  parseBackup,
-} from "../lib/backup";
-import { downloadFile } from "../lib/download";
+import { useBackup } from "../hooks/useBackup";
+import { getMissingTransactions, parseBackup } from "../lib/backup";
+import { toLocalIsoDate } from "../lib/dates";
+import { formatDate } from "../lib/format";
 
 const count = (n: number, noun: string) =>
   n === 0 ? "" : `${n} ${noun}${n === 1 ? "" : "s"}`;
@@ -15,6 +13,7 @@ const count = (n: number, noun: string) =>
 export function DataBackup() {
   const { transactions, restore } = useTransactions();
   const { budgets, restore: restoreBudgets } = useBudgets();
+  const { savedAt, save } = useBackup();
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{
     text: string;
@@ -23,12 +22,7 @@ export function DataBackup() {
 
   const download = async () => {
     try {
-      const saved = await downloadFile(
-        "finance-tracker-backup.json",
-        createBackup({ transactions, budgets }),
-        "application/json",
-      );
-      if (saved) setMessage({ text: "Backup is ready.", error: false });
+      if (await save()) setMessage({ text: "Backup is ready.", error: false });
     } catch (error) {
       console.error("Failed to create a backup.", error);
       setMessage({
@@ -78,6 +72,11 @@ export function DataBackup() {
       <p className="text-muted">
         Your data lives only on this device. Restoring adds what is missing and
         never removes anything.
+      </p>
+      <p className="mt-2 text-muted">
+        {savedAt === null
+          ? "No backup saved yet."
+          : `Last backup: ${formatDate(toLocalIsoDate(new Date(savedAt)))}`}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={download} className="btn btn-quiet">

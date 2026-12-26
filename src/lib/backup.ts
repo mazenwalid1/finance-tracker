@@ -1,5 +1,6 @@
 import { isBudgetList } from "../features/budgets/budgetCalculations";
 import type { Budget, Transaction } from "../types";
+import { DAY_MS } from "./dates";
 import { isTransactionList } from "./transactions";
 
 const APP = "finance-tracker";
@@ -64,3 +65,30 @@ export const getMissingTransactions = (
     return true;
   });
 };
+
+export type BackupStatus = { savedAt: number | null; snoozedUntil: number };
+
+export const NEVER_BACKED_UP: BackupStatus = { savedAt: null, snoozedUntil: 0 };
+export const SNOOZE_DAYS = 7;
+const REMIND_AFTER_DAYS = 30;
+/** Fewer than this are quick to type again. */
+const MIN_TRANSACTIONS = 10;
+
+export const isBackupStatus = (value: unknown): value is BackupStatus => {
+  const status = value as BackupStatus | null;
+  return (
+    typeof status === "object" &&
+    status !== null &&
+    (status.savedAt === null || typeof status.savedAt === "number") &&
+    typeof status.snoozedUntil === "number"
+  );
+};
+
+export const isBackupDue = (
+  { savedAt, snoozedUntil }: BackupStatus,
+  transactionCount: number,
+  now: number,
+) =>
+  transactionCount >= MIN_TRANSACTIONS &&
+  now >= snoozedUntil &&
+  (savedAt === null || now - savedAt > REMIND_AFTER_DAYS * DAY_MS);

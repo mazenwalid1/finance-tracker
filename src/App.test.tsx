@@ -89,6 +89,46 @@ describe("App", () => {
     expect(saved()).toEqual([rent]);
   });
 
+  it("changes the category for the whole shop, with undo", async () => {
+    const user = userEvent.setup();
+    const shop = { ...rent, id: "a", note: "SHOP", category: "Other" };
+    const items = [
+      shop,
+      { ...shop, id: "b", date: "2026-01-01" },
+      { ...shop, id: "chosen", category: "Gifts", date: "2026-01-01" },
+      { ...shop, id: "elsewhere", note: "CAFE", date: "2026-01-01" },
+    ];
+    localStorage.setItem("transactions", JSON.stringify(items));
+    renderApp();
+    const categories = () =>
+      saved().map((item: Transaction) => item.category);
+
+    await user.click(screen.getAllByRole("button", { name: /^Edit\s*SHOP/ })[0]);
+    await user.clear(screen.getByPlaceholderText("Food"));
+    await user.type(screen.getByPlaceholderText("Food"), "Clothes");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(
+      screen.getByText("Change 1 more from SHOP to Clothes?"),
+    ).toBeVisible();
+    expect(categories()).toEqual(["Clothes", "Other", "Gifts", "Other"]);
+
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    expect(categories()).toEqual(["Clothes", "Clothes", "Gifts", "Other"]);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(categories()).toEqual(["Clothes", "Other", "Gifts", "Other"]);
+  });
+
+  it("reminds about a backup until later", async () => {
+    const user = userEvent.setup();
+    const items = Array.from({ length: 10 }, (_, i) => ({ ...rent, id: `${i}` }));
+    localStorage.setItem("transactions", JSON.stringify(items));
+    renderApp();
+
+    expect(screen.getByText("Save a backup")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Later" }));
+    expect(screen.queryByText("Save a backup")).not.toBeInTheDocument();
+  });
+
   it("reuses the spelling of an existing category", async () => {
     const user = userEvent.setup();
     localStorage.setItem("transactions", JSON.stringify([rent]));

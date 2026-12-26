@@ -4,6 +4,9 @@ import "./index.css";
 import App from "./App.tsx";
 import { BudgetsProvider } from "./features/budgets/BudgetsProvider";
 import { TransactionsProvider } from "./context/TransactionsContext";
+import { openStorage } from "./lib/storage";
+
+await openStorage();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

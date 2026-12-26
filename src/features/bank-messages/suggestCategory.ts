@@ -1,3 +1,4 @@
+import { categoryKey } from "../../lib/categories";
 import type { Transaction } from "../../types";
 import {
   HIDDEN_NAME,
@@ -16,6 +17,18 @@ const KEYWORDS: [RegExp, string][] = [
 ];
 
 const key = (note = "") => note.trim().toLocaleLowerCase();
+
+/** Other transactions from the same shop that still have the old category. */
+export const getSameShop = (transactions: Transaction[], before: Transaction) =>
+  !key(before.note) || before.note === HIDDEN_NAME
+    ? []
+    : transactions.filter(
+        (item) =>
+          item.id !== before.id &&
+          item.type === before.type &&
+          key(item.note) === key(before.note) &&
+          categoryKey(item.category) === categoryKey(before.category),
+      );
 
 /** Your last choice for the same shop or sender, then a guess from its name. */
 export const suggestCategory = (

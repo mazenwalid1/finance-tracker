@@ -4,7 +4,7 @@ import type { Transaction } from "../types";
 export type TransactionsContextValue = {
   transactions: Transaction[];
   add: (transaction: Omit<Transaction, "id">) => void;
-  update: (transaction: Transaction) => void;
+  update: (...transactions: Transaction[]) => void;
   remove: (...ids: string[]) => void;
   /** Adds transactions whose id is not already saved. */
   restore: (transactions: Transaction[]) => void;

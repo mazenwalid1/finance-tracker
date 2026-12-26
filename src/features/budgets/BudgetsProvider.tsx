@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { useStoredState } from "../../hooks/useStoredState";
 import type { Budget } from "../../types";
 import { getMissingBudgets, isBudgetList, setBudget } from "./budgetCalculations";
 import { BudgetsContext } from "./budgets-context";
@@ -13,7 +13,7 @@ export function BudgetsProvider({ children }: { children: ReactNode }) {
     storageError,
     canResetStorage,
     clearUnreadableStorage,
-  } = useLocalStorage<Budget[]>("budgets", NO_BUDGETS, isBudgetList);
+  } = useStoredState<Budget[]>("budgets", NO_BUDGETS, isBudgetList);
 
   return (
     <BudgetsContext.Provider
