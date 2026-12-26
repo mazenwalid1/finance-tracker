@@ -51,6 +51,8 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
   );
   const [problem, setProblem] = useState<"permission" | "read" | null>(null);
   const busy = useRef(false);
+  /** Where to start once SMS is allowed in the phone's settings. */
+  const waitingSince = useRef<number | null>(null);
   /** How many transfers had no name after the last look. */
   const nameless = useRef(0);
 
@@ -113,14 +115,27 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
     }
   };
 
+  const start = async (since: number) => {
+    waitingSince.current = null;
+    const next = { ...settings, on: true, since, unread: [] };
+    setSettings(next);
+    await check(next);
+  };
+
+  const onOpen = async () => {
+    const since = waitingSince.current;
+    if (since === null) return check(settings);
+    const { sms } = await BankSmsPlugin.checkPermissions();
+    if (sms === "granted") await start(since);
+  };
+
   const latest = useRef({
     transactions,
     restore,
     update,
     remove,
     onChange,
-    check,
-    settings,
+    onOpen,
   });
   useEffect(() => {
     latest.current = {
@@ -129,14 +144,13 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
       update,
       remove,
       onChange,
-      check,
-      settings,
+      onOpen,
     };
   });
 
   useEffect(() => {
     if (!available) return;
-    const checkNow = () => void latest.current.check(latest.current.settings);
+    const checkNow = () => void latest.current.onOpen();
     checkNow();
     const listener = App.addListener("resume", checkNow);
     return () => void listener.then((handle) => handle.remove());
@@ -152,12 +166,11 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
     turnOn: async (since: number) => {
       const { sms } = await BankSmsPlugin.requestPermissions();
       if (sms !== "granted") {
+        waitingSince.current = since;
         setProblem("permission");
         return;
       }
-      const next = { ...settings, on: true, since, unread: [] };
-      setSettings(next);
-      await check(next);
+      await start(since);
     },
     turnOff: () => {
       setProblem(null);

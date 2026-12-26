@@ -199,6 +199,31 @@ describe("bank messages in the app", () => {
     expect(await screen.findByText(/You have version 1\.0\.42/)).toBeVisible();
   });
 
+  it("can be turned on from Home at first use", async () => {
+    location.hash = "home";
+    renderApp();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(
+      await screen.findByRole("heading", { name: "Recent" }),
+    ).toBeVisible();
+  });
+
+  it("starts by itself once SMS is allowed in the phone's settings", async () => {
+    phone.permission = "denied";
+    await turnOn();
+    await screen.findByRole("alert");
+    await act(async () => phone.resume());
+    expect(saved()).toEqual([]);
+
+    phone.permission = "granted";
+    await act(async () => phone.resume());
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("explains a missing permission", async () => {
     phone.permission = "denied";
     await turnOn();

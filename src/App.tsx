@@ -139,6 +139,7 @@ export default function App() {
           {view === "home" && (
             <Home
               heroRef={hero}
+              bankSms={bankSms}
               month={month}
               onMonthChange={setMonth}
               onAdd={() => setDialog("new")}
