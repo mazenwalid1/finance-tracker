@@ -172,6 +172,89 @@ describe("Al Ahly messages", () => {
   });
 });
 
+describe("Arab Bank messages", () => {
+  const day = new Date(2026, 11, 20, 23, 30);
+  const card =
+    "A Trx using Card XXXX0000 from Uber for EGP 1,075.50 on 09-Dec-2026 at 22:05 GMT+2. Available balance is EGP 90000.10.";
+  const refund =
+    "تم عكس حركة بمبلغ 75.50 جنيه مصري من Uber بتاريخ  10-ديسمبر-2026 لبطاقتك #    0000، الرصيد المتوفر 90,075.60 جنيه";
+  const atm = "EG\n 2000.00 سحب صراف من حسابكم 000*0000 .  الرصيد 150.25";
+  const atmCancelled =
+    "EG\n EGP 2000.00 قيد لحساب 000*0000 \nإلغاء سحب صراف. نعتذر عن اي ازعاج.";
+  const bought =
+    "EG\nشراء بمبلغ EGP 60.00 من حساب 000*0000 .الرصيد المتوفر 1500.00 .";
+  const salary =
+    "EG\n قيد راتب بمبلغ EGP 10000.00 لحساب 000*0000 بتاريخ 01/12/2026 .";
+  const received =
+    "EG\nتم اضافة تحويل لحظي بمبلغ 300.00 الى حسابك 000*0000 من SAMPLE FRIEND NAME في 05/12/2026 14:30 رقم مرجعي 500000000001 .  الرصيد المتوفر 1800.0 للمزيد 00000";
+  const sentOut =
+    "EG\n تم تنفيذ تحويل لحظي بمبلغ EGP 250.00 بتاريخ 04/12/2026 10:15. من حسابك 000*0000 الى sample b**** a**** . رقم مرجعي500000000002. الرصيد المتوفر EGP 1250.00 للمزيد 00000.";
+  const statement =
+    "تم اصدار كشف حساب البطاقة رقم #0000، الرصيد المستخدم 5000.00 جنيه مصري ، و الحد الادنى للسداد 250.00 جنيه مصري .";
+
+  it.each([
+    [card, "expense", 1075.5, "2026-12-09", "Uber", "Transport"],
+    [refund, "income", 75.5, "2026-12-10", "Uber", "Transport"],
+    [atm, "expense", 2000, "2026-12-20", "ATM withdrawal", "Cash"],
+    [atmCancelled, "income", 2000, "2026-12-20", "ATM withdrawal cancelled", "Cash"],
+    [bought, "expense", 60, "2026-12-20", "Card purchase", "Other"],
+    [salary, "income", 10000, "2026-12-01", "Salary", "Salary"],
+    [received, "income", 300, "2026-12-05", "SAMPLE FRIEND NAME", "Transfers"],
+    [sentOut, "expense", 250, "2026-12-04", "sample b a", "Transfers"],
+  ])("reads %s", (text, type, amount, date, note, category) => {
+    const { found, unread } = parseBankMessages(text, day);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ type, amount, date, note });
+    expect(suggestCategory(found[0], [])).toBe(category);
+    expect(unread).toEqual([]);
+  });
+
+  it("reads them all from one copied chat", () => {
+    const chat = [
+      card, refund, atm, atmCancelled, bought, salary, received, sentOut, statement,
+    ].join("\n");
+    const { found, unread } = parseBankMessages(chat, day);
+    expect(found).toHaveLength(8);
+    expect(unread).toEqual([]);
+  });
+
+  it("reports foreign money without mixing it into the next message", () => {
+    const foreign = card.replace("EGP 1,075.50", "USD 20.00");
+    const foreignSalary = salary.replace("EGP", "USD");
+    const { found, unread } = parseBankMessages(
+      [foreign, card, foreignSalary].join("\n"),
+      day,
+    );
+    expect(found).toMatchObject([{ amount: 1075.5, note: "Uber" }]);
+    expect(unread).toHaveLength(2);
+  });
+
+  it("reads every month name", () => {
+    const months = (text: string, names: string[]) =>
+      names.map(
+        (name) =>
+          parseBankMessages(text.replace(/Dec|ديسمبر/, name)).found[0]?.date.slice(5, 7),
+      );
+    const all = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
+    expect(
+      months(card, "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")),
+    ).toEqual(all);
+    expect(
+      months(
+        refund,
+        "يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر".split(" "),
+      ),
+    ).toEqual(all);
+    expect(months(card, ["Abc"])).toEqual([undefined]);
+  });
+
+  it("does not learn a category from shops without a name", () => {
+    const [item] = parseBankMessages(bought, day).found;
+    const saved = { ...item, id: "saved", category: "Food" };
+    expect(suggestCategory(item, [saved])).toBe("Other");
+  });
+});
+
 describe("suggestCategory", () => {
   const [item] = parseBankMessages(purchase).found;
 
