@@ -103,75 +103,40 @@ export function getForecast(
   };
 }
 
-export type BudgetWarning = {
-  category: string;
-  level: "over" | "near" | "pace";
-  title: string;
-  detail: string;
-  /** What to add where the amount left is already shown. */
-  note?: string;
-};
-
-const countDays = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
-
-/** Budgets that are used up, nearly used up, or will be before month end. */
+/**
+ * Budgets to watch, with advice when there is some: used up, nearly used up,
+ * or likely to be before the month ends.
+ */
 export const getBudgetWarnings = (
   budgets: BudgetStatus[],
   today: string,
   { monthEnd, daysLeft, days, everyday }: Pace,
-): BudgetWarning[] =>
-  budgets.flatMap((budget): BudgetWarning[] => {
-    const { category, amount, spent, remaining, percentage } = budget;
-    const left = daysLeft > 0 ? `${countDays(daysLeft)} left` : "last day";
-    if (percentage > 100) {
-      return [
-        {
-          category,
-          level: "over",
-          title: `${category} is over budget`,
-          detail: `${formatMoney(-remaining)} more than your limit, ${left}.`,
-        },
-      ];
-    }
+) => {
+  const warnings = new Map<string, string | undefined>();
+  budgets.forEach(({ category, amount, spent, remaining, percentage }) => {
     if (percentage >= WARN_AT) {
-      return [
-        {
-          category,
-          level: "near",
-          title: `${category}: ${Math.floor(percentage)}% used, ${left}`,
-          detail:
-            remaining === 0
-              ? "Nothing left this month."
-              : daysLeft > 0
-                ? `${formatMoney(remaining)} left, about ${formatAbout(remaining / daysLeft)} a day.`
-                : `${formatMoney(remaining)} left.`,
-          note:
-            remaining > 0 && daysLeft > 0
-              ? `About ${formatAbout(remaining / daysLeft)} a day for ${daysLeft} more ${daysLeft === 1 ? "day" : "days"}.`
-              : undefined,
-        },
-      ];
+      warnings.set(
+        category,
+        remaining > 0 && daysLeft > 0
+          ? `About ${formatAbout(remaining / daysLeft)} a day for ${daysLeft} more ${daysLeft === 1 ? "day" : "days"}.`
+          : undefined,
+      );
+      return;
     }
-
     const payments = everyday.filter(
       (item) => categoryKey(item.category) === categoryKey(category),
     );
-    if (days < MIN_DAYS || payments.length < MIN_CATEGORY_PAYMENTS) return [];
+    if (days < MIN_DAYS || payments.length < MIN_CATEGORY_PAYMENTS) return;
     const perDay = sum(payments) / days;
-    const total = spent + perDay * daysLeft;
-    if (total <= amount) return [];
+    if (spent + perDay * daysLeft <= amount) return;
     const runsOut = addDays(today, Math.ceil(remaining / perDay));
-    const date = formatDate(runsOut < monthEnd ? runsOut : monthEnd);
-    return [
-      {
-        category,
-        level: "pace",
-        title: `${category} may run out around ${date}`,
-        note: `May run out around ${date} at this pace.`,
-        detail: `At this pace, about ${formatAbout(total)} of ${formatMoney(amount)}.`,
-      },
-    ];
+    warnings.set(
+      category,
+      `May run out around ${formatDate(runsOut < monthEnd ? runsOut : monthEnd)} at this pace.`,
+    );
   });
+  return warnings;
+};
 
 /** An estimate without false precision: "EGP 6,200". */
 export function formatAbout(amount: number) {

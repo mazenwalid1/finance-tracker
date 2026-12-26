@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const VIEWS = ["home", "activity", "budgets", "settings"] as const;
+const VIEWS = ["home", "activity", "budgets", "trends", "settings"] as const;
 export type View = (typeof VIEWS)[number];
 
 const subscribe = (onChange: () => void) => {

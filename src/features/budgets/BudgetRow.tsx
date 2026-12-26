@@ -19,13 +19,13 @@ export function BudgetRow({
   return (
     <li>
       <div className="flex items-center justify-between gap-3">
-        <bdi className="min-w-0 truncate font-medium">{category}</bdi>
+        <bdi className="min-w-0 font-medium break-words">{category}</bdi>
         <span
           className={`flex shrink-0 items-center gap-1.5 ${over ? "font-medium text-danger" : ""}`}
         >
           {over && <CircleAlert size={16} aria-hidden="true" />}
           {over
-            ? `Over budget by ${formatMoney(-remaining)}`
+            ? `${formatMoney(-remaining)} over`
             : `${formatMoney(remaining)} left`}
           {onRemove && (
             <button

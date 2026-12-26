@@ -13,6 +13,7 @@ import {
 import { BudgetRow } from "./BudgetRow";
 import { getBudgetStatuses } from "./budgetCalculations";
 import { toLocalIsoDate } from "../../lib/dates";
+import type { Budget } from "../../types";
 import { getBudgetWarnings, getPace } from "../forecast/forecast";
 import { usePeople } from "../people/people-context";
 import { useBudgets } from "./budgets-context";
@@ -27,16 +28,17 @@ type FormValues = z.infer<typeof schema>;
 export function Budgets({
   month,
   onMonthChange,
+  onRemove,
 }: {
   month: string;
   onMonthChange: (month: string) => void;
+  onRemove: (budget: Budget) => void;
 }) {
   const { transactions } = useTransactions();
   const { isCounted } = usePeople();
   const {
     budgets,
     save,
-    remove,
     storageError,
     canResetStorage,
     clearUnreadableStorage,
@@ -56,7 +58,7 @@ export function Budgets({
   const today = toLocalIsoDate(new Date());
   const warnings = today.startsWith(month)
     ? getBudgetWarnings(statuses, today, getPace(counted, today))
-    : [];
+    : undefined;
   const suggestions = getCategories(
     transactions.filter((transaction) => transaction.type === "expense"),
   );
@@ -111,10 +113,10 @@ export function Budgets({
             <BudgetRow
               key={budget.category}
               budget={budget}
-              note={
-                warnings.find((item) => item.category === budget.category)?.note
+              note={warnings?.get(budget.category)}
+              onRemove={() =>
+                onRemove({ category: budget.category, amount: budget.amount })
               }
-              onRemove={() => remove(budget.category)}
             />
           ))}
         </ul>

@@ -1,4 +1,5 @@
 import {
+  ChartColumn,
   House,
   ListOrdered,
   PiggyBank,
@@ -8,10 +9,12 @@ import {
 } from "lucide-react";
 import type { View } from "../hooks/useView";
 
-const ITEMS: { view: View; label: string; icon: LucideIcon }[] = [
+const ITEMS: { view: View; label: string; icon: LucideIcon; wide?: true }[] = [
   { view: "home", label: "Home", icon: House },
   { view: "activity", label: "Activity", icon: ListOrdered },
   { view: "budgets", label: "Budgets", icon: PiggyBank },
+  // On phones, Home links to it.
+  { view: "trends", label: "Trends", icon: ChartColumn, wide: true },
   { view: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -36,13 +39,13 @@ export function Nav({ view, onAdd }: { view: View; onAdd: () => void }) {
           <Plus size={24} aria-hidden="true" />
           <span className="hidden font-medium lg:inline">Add transaction</span>
         </button>
-        {ITEMS.map(({ view: target, label, icon: Icon }, index) => (
+        {ITEMS.map(({ view: target, label, icon: Icon, wide }, index) => (
           <a
             key={target}
             href={`#${target}`}
             aria-current={view === target ? "page" : undefined}
             style={{ order: index < 2 ? index + 1 : index + 2 }}
-            className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs text-faint hover:text-ink aria-[current]:font-medium aria-[current]:text-brand lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[15px] lg:aria-[current]:bg-brand-soft"
+            className={`${wide ? "hidden lg:flex" : "flex"} h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs text-faint hover:text-ink aria-[current]:font-medium aria-[current]:text-brand lg:h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[15px] lg:aria-[current]:bg-brand-soft`}
           >
             <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
             {label}

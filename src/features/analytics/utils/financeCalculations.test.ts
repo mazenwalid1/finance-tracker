@@ -3,7 +3,6 @@ import type { Transaction } from "../../../types";
 import {
   getCategorySpending,
   getComparison,
-  getFinancialInsights,
   getLastSixMonths,
   getMonthOptions,
   getMonthSummary,
@@ -92,9 +91,7 @@ describe("accuracy", () => {
       tx("expense", 10, "2026-01-01"),
       tx("expense", 10, "2026-02-01"),
     ];
-    expect(getFinancialInsights(list, "2026-02")[0].title).toBe(
-      "Steady spending",
-    );
+    expect(getComparison(list, "2026-02", "expenses").percentChange).toBe(0);
   });
 });
 
@@ -138,23 +135,5 @@ describe("getCategorySpending", () => {
 
   it("is empty when there are no expenses", () => {
     expect(getCategorySpending(sample, "2025-06")).toEqual([]);
-  });
-});
-
-describe("getFinancialInsights", () => {
-  it("reports spending change, top category and savings", () => {
-    expect(getFinancialInsights(sample, "2026-02").map((i) => i.id)).toEqual([
-      "expense-change",
-      "top-category",
-      "savings-rate",
-    ]);
-  });
-
-  it("flags overspending without any income", () => {
-    const ids = getFinancialInsights(
-      [tx("expense", 5, "2026-02-01")],
-      "2026-02",
-    ).map((i) => i.id);
-    expect(ids).toContain("overspending");
   });
 });

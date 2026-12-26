@@ -97,34 +97,27 @@ describe("getBudgetWarnings", () => {
     );
   };
 
-  it("warns when a budget is over or nearly used", () => {
-    expect(warn(900, 10)).toMatchObject([
-      { level: "over", detail: "EGP\u00a0100.00 more than your limit, 21 days left." },
+  it("gives advice for a budget that is nearly used", () => {
+    expect([...warn(1210, 10)]).toEqual([
+      ["food", "About EGP\u00a010 a day for 21 more days."],
     ]);
-    expect(warn(1210, 10)).toMatchObject([
-      {
-        level: "near",
-        title: "food: 82% used, 21 days left",
-        detail: "EGP\u00a0210.00 left, about EGP\u00a010 a day.",
-      },
-    ]);
-    expect(warn(1000, 10)[0].detail).toBe("Nothing left this month.");
-    expect(warn(3500, 31)[0].title).toBe("food: 88% used, last day");
+  });
+
+  it("has no advice once a budget or the month is over", () => {
+    expect([...warn(900, 10)]).toEqual([["food", undefined]]);
+    expect([...warn(1000, 10)]).toEqual([["food", undefined]]);
+    expect([...warn(3500, 31)]).toEqual([["food", undefined]]);
   });
 
   it("warns early when the pace is too high", () => {
-    expect(warn(2000, 10)).toMatchObject([
-      {
-        level: "pace",
-        title: "food may run out around Dec 20",
-        detail: "At this pace, about EGP\u00a03,100 of EGP\u00a02,000.00.",
-      },
+    expect([...warn(2000, 10)]).toEqual([
+      ["food", "May run out around Dec 20 at this pace."],
     ]);
   });
 
   it("stays quiet when the budget will last or it is too early", () => {
-    expect(warn(4000, 10)).toEqual([]);
-    expect(warn(2000, 5)).toEqual([]);
+    expect(warn(4000, 10).size).toBe(0);
+    expect(warn(2000, 5).size).toBe(0);
   });
 });
 

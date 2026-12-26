@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Nav } from "./components/Nav";
 import { StorageAlert } from "./components/StorageAlert";
 import { TransactionModal } from "./components/TransactionModal";
@@ -10,12 +10,15 @@ import { useBankSms } from "./features/bank-messages/useBankSms";
 import { Budgets } from "./features/budgets/Budgets";
 import { PersonSheet } from "./features/people/PersonSheet";
 import { usePeople } from "./features/people/people-context";
+import { useBudgets } from "./features/budgets/budgets-context";
 import { useAndroid } from "./hooks/useAndroid";
+import { useTopBar } from "./hooks/useTopBar";
 import { useView } from "./hooks/useView";
 import type { Transaction } from "./types";
 import { Activity, type ActivityFilter } from "./views/Activity";
 import { Home } from "./views/Home";
 import { SettingsView } from "./views/SettingsView";
+import { Trends } from "./views/Trends";
 
 type ToastState = {
   id: string;
@@ -35,7 +38,10 @@ export default function App() {
     clearUnreadableStorage,
   } = useTransactions();
   const { findByName } = usePeople();
+  const { remove: removeBudget, restore: restoreBudgets } = useBudgets();
   const view = useView();
+  const hero = useRef<HTMLElement>(null);
+  const topBar = useTopBar(hero, view === "home");
   const [month, setMonth] = useState(() => getMonthKey(new Date()));
   /** The dialog is closed, adding ("new"), or editing a transaction. */
   const [dialog, setDialog] = useState<Transaction | "new" | null>(null);
@@ -54,8 +60,7 @@ export default function App() {
   }, [view]);
 
   useAndroid({
-    // Home starts with the dark hero, right under the status bar.
-    darkTop: view === "home",
+    darkTop: topBar !== "page",
     onBack: dialog
       ? () => setDialog(null)
       : person
@@ -104,8 +109,20 @@ export default function App() {
     );
   };
 
+  const openCategory = (category: string) => {
+    setFilter({ category, dateFrom: `${month}-01`, dateTo: `${month}-31` });
+    location.hash = "activity";
+  };
+
   return (
     <>
+      {/* Keeps scrolled text away from the phone's clock and battery. */}
+      {topBar !== "clear" && (
+        <div
+          aria-hidden="true"
+          className={`fixed inset-x-0 top-0 z-10 h-[env(safe-area-inset-top)] ${topBar === "hero" ? "bg-hero" : "bg-page"}`}
+        />
+      )}
       <main
         className={`mx-auto min-h-screen pb-28 lg:ml-56 lg:px-10 lg:pt-8 lg:pb-12 ${view === "home" ? "" : "max-w-5xl pt-[env(safe-area-inset-top)] lg:max-w-none"}`}
       >
@@ -121,18 +138,12 @@ export default function App() {
 
           {view === "home" && (
             <Home
+              heroRef={hero}
               month={month}
               onMonthChange={setMonth}
               onAdd={() => setDialog("new")}
               onEdit={setDialog}
-              onCategory={(category) => {
-                setFilter({
-                  category,
-                  dateFrom: `${month}-01`,
-                  dateTo: `${month}-31`,
-                });
-                location.hash = "activity";
-              }}
+              onCategory={openCategory}
               onPerson={setPersonName}
             />
           )}
@@ -144,7 +155,23 @@ export default function App() {
             />
           )}
           {view === "budgets" && (
-            <Budgets month={month} onMonthChange={setMonth} />
+            <Budgets
+              month={month}
+              onMonthChange={setMonth}
+              onRemove={(budget) => {
+                removeBudget(budget.category);
+                showToast(`Removed ${budget.category} budget`, "Undo", () =>
+                  restoreBudgets([budget]),
+                );
+              }}
+            />
+          )}
+          {view === "trends" && (
+            <Trends
+              month={month}
+              onMonthChange={setMonth}
+              onCategory={openCategory}
+            />
           )}
           {view === "settings" && <SettingsView bankSms={bankSms} />}
         </div>
