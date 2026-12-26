@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
 import { useState } from "react";
+import { getSampleMessages } from "../../demo/demoData";
+import { isDemo } from "../../demo/isDemo";
 import { useTransactions } from "../../context/transactions-context";
 import { getMissingTransactions } from "../../lib/backup";
 import { getCategories, matchCategory } from "../../lib/categories";
@@ -72,14 +74,25 @@ export function BankMessages() {
         onChange={(event) => setText(event.target.value)}
         className="field mt-3 py-3"
       />
-      <button
-        type="button"
-        onClick={read}
-        disabled={!text.trim()}
-        className="btn btn-primary mt-2"
-      >
-        Read messages
-      </button>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={read}
+          disabled={!text.trim()}
+          className="btn btn-primary"
+        >
+          Read messages
+        </button>
+        {isDemo && (
+          <button
+            type="button"
+            onClick={() => setText(getSampleMessages(new Date()))}
+            className="btn btn-quiet"
+          >
+            Try a sample message
+          </button>
+        )}
+      </div>
 
       {message && (
         <p role="status" className="mt-3 text-sm text-muted">
