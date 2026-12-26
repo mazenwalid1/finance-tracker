@@ -32,11 +32,26 @@ export function BankSmsSettings({ bankSms }: { bankSms: BankSms }) {
           role="alert"
           className="mt-3 rounded-xl bg-expense-soft p-3 text-sm text-expense-ink"
         >
-          <p>
-            {problem === "permission"
-              ? "The app is not allowed to read SMS. Open the app's settings, then allow SMS under Permissions. If it is locked, tap the menu in the top corner and choose \"Allow restricted settings\" first."
-              : "Your messages could not be read. Close the app and open it again."}
-          </p>
+          {problem === "permission" ? (
+            <>
+              <p className="font-medium">
+                Your phone has not allowed the app to read SMS.
+              </p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <li>Tap "Open app settings" below.</li>
+                <li>Open Permissions, then SMS, and choose Allow.</li>
+                <li>Come back here.</li>
+              </ol>
+              <p className="mt-2">
+                If SMS is locked, tap the menu in the top corner of the app's
+                settings and choose "Allow restricted settings" first.
+              </p>
+            </>
+          ) : (
+            <p>
+              Your messages could not be read. Close the app and open it again.
+            </p>
+          )}
           <button
             type="button"
             onClick={openSettings}

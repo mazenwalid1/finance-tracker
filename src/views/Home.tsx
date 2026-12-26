@@ -11,6 +11,8 @@ import {
   getMonthKey,
   getMonthOptions,
 } from "../features/analytics/utils/financeCalculations";
+import { BankSmsSettings } from "../features/bank-messages/BankSmsSettings";
+import type { BankSms } from "../features/bank-messages/useBankSms";
 import { BudgetRow } from "../features/budgets/BudgetRow";
 import { getBudgetStatuses } from "../features/budgets/budgetCalculations";
 import {
@@ -33,6 +35,7 @@ const RECENT = 3;
 
 export function Home({
   heroRef,
+  bankSms,
   month,
   onMonthChange,
   onAdd,
@@ -41,6 +44,7 @@ export function Home({
   onPerson,
 }: {
   heroRef: Ref<HTMLElement>;
+  bankSms: BankSms;
   month: string;
   onMonthChange: (month: string) => void;
   onAdd: () => void;
@@ -87,7 +91,24 @@ export function Home({
         savings={getComparison(counted, month, "savings")}
       />
 
-      {transactions.length === 0 ? (
+      {transactions.length === 0 && bankSms.available ? (
+        <div className="px-5 py-8 sm:px-8">
+          <h2 className="mb-2 text-2xl font-semibold">
+            {bankSms.on ? "Ready for your messages" : "Let your bank fill it in"}
+          </h2>
+          <BankSmsSettings bankSms={bankSms} />
+          <div className="mt-8 border-t border-line pt-6">
+            <p className="text-muted">Paid in cash, or use another bank?</p>
+            <button
+              type="button"
+              onClick={onAdd}
+              className="btn btn-quiet mt-3"
+            >
+              Add one yourself
+            </button>
+          </div>
+        </div>
+      ) : transactions.length === 0 ? (
         <div className="px-5 py-12 sm:px-8 lg:px-0">
           <h2 className="text-2xl font-semibold">Start with one transaction</h2>
           <p className="mt-2 max-w-prose text-muted">
