@@ -4,9 +4,12 @@ import type { BudgetStatus } from "./budgetCalculations";
 
 export function BudgetRow({
   budget,
+  note,
   onRemove,
 }: {
   budget: BudgetStatus;
+  /** What to expect for the rest of this month. */
+  note?: string;
   onRemove?: () => void;
 }) {
   const { category, amount, spent, remaining, percentage } = budget;
@@ -53,6 +56,7 @@ export function BudgetRow({
       <p className="mt-1.5 text-sm text-faint">
         {formatMoney(spent)} of {formatMoney(amount)}
       </p>
+      {note && <p className="mt-0.5 text-sm text-muted">{note}</p>}
     </li>
   );
 }

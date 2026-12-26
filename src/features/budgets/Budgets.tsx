@@ -12,6 +12,8 @@ import {
 } from "../analytics/utils/financeCalculations";
 import { BudgetRow } from "./BudgetRow";
 import { getBudgetStatuses } from "./budgetCalculations";
+import { toLocalIsoDate } from "../../lib/dates";
+import { getBudgetWarnings, getPace } from "../forecast/forecast";
 import { usePeople } from "../people/people-context";
 import { useBudgets } from "./budgets-context";
 
@@ -49,11 +51,12 @@ export function Budgets({
     defaultValues: { category: "" },
   });
 
-  const statuses = getBudgetStatuses(
-    budgets,
-    transactions.filter(isCounted),
-    month,
-  );
+  const counted = transactions.filter(isCounted);
+  const statuses = getBudgetStatuses(budgets, counted, month);
+  const today = toLocalIsoDate(new Date());
+  const warnings = today.startsWith(month)
+    ? getBudgetWarnings(statuses, today, getPace(counted, today))
+    : [];
   const suggestions = getCategories(
     transactions.filter((transaction) => transaction.type === "expense"),
   );
@@ -108,6 +111,9 @@ export function Budgets({
             <BudgetRow
               key={budget.category}
               budget={budget}
+              note={
+                warnings.find((item) => item.category === budget.category)?.note
+              }
               onRemove={() => remove(budget.category)}
             />
           ))}

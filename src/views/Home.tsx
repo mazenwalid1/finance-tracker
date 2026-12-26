@@ -17,9 +17,11 @@ import {
 } from "../features/analytics/utils/financeCalculations";
 import { BudgetRow } from "../features/budgets/BudgetRow";
 import { getBudgetStatuses } from "../features/budgets/budgetCalculations";
+import { LookingAhead } from "../features/forecast/LookingAhead";
 import { useBudgets } from "../features/budgets/budgets-context";
 import { PeopleSection } from "../features/people/PeopleSection";
 import { usePeople } from "../features/people/people-context";
+import { toLocalIsoDate } from "../lib/dates";
 import type { Transaction } from "../types";
 
 const link =
@@ -46,7 +48,9 @@ export function Home({
   const counted = transactions.filter(isCounted);
 
   const insights = getFinancialInsights(counted, month);
-  const topBudgets = getBudgetStatuses(budgets, counted, month).slice(0, 3);
+  const budgetStatuses = getBudgetStatuses(budgets, counted, month);
+  const topBudgets = budgetStatuses.slice(0, 3);
+  const today = toLocalIsoDate(new Date());
   const recent = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
@@ -84,6 +88,15 @@ export function Home({
           <div className="empty:hidden lg:col-span-2">
             <BackupReminder />
           </div>
+          {today.startsWith(month) && (
+            <div className="empty:hidden lg:col-span-2">
+              <LookingAhead
+                transactions={counted}
+                budgets={budgetStatuses}
+                today={today}
+              />
+            </div>
+          )}
           <Section title="Where it went">
             <CategoryBars
               data={getCategorySpending(counted, month)}
