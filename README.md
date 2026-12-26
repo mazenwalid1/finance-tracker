@@ -13,6 +13,20 @@ Settings to save them to a file or move them to another device.
 - CSV export, and JSON backup and restore
 - Light and dark themes
 
+## Install on Android
+
+[**Download the newest version**](https://github.com/mazenwalid1/finance-tracker/releases/latest/download/finance-tracker.apk)
+(Android 8 or newer), open the file and allow the install. To update, do the
+same again: your data stays. The app cannot check for updates by itself because
+it has no internet access.
+
+To add bank messages automatically, turn on **Bank messages** in Settings. The
+app then checks for new SMS each time it opens. If the SMS permission is locked,
+open the app's page in the phone's settings and choose **Allow restricted
+settings** from the menu first.
+
+Uninstalling the app deletes its data, so save a backup first.
+
 ## Run locally
 
 ```bash
@@ -20,7 +34,7 @@ npm install
 npm run dev
 ```
 
-## Android app
+## Build the Android app
 
 The same app, wrapped with [Capacitor](https://capacitorjs.com). It works
 offline and does not have permission to use the internet. You need Android
@@ -31,12 +45,9 @@ Studio.
 3. Run `npm run android`. When Android Studio has finished loading, choose the
    phone at the top and press **Run**.
 
-To add bank messages automatically, turn on **Bank messages** in Settings. The
-app then checks for new SMS each time it opens. If the SMS permission is locked,
-open the app's page in the phone's settings and choose **Allow restricted
-settings** from the menu first.
-
-Uninstalling the app deletes its data, so save a backup first.
+This installs "Finance Tracker Dev" next to the downloaded app, with its own
+data. Each merge to `main` publishes a new version that is signed with a private
+key kept in GitHub's encrypted secrets.
 
 ## Available scripts
 

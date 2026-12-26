@@ -12,8 +12,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -21,3 +21,75 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # Pull requests get an unsigned build that only proves the app compiles.
+  android:
+    runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Build
+        if: github.event_name == 'pull_request'
+        working-directory: android
+        run: ./gradlew assembleRelease
+      - name: Build and sign
+        if: github.event_name == 'push'
+        working-directory: android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+          # Phones refuse updates signed with any other key.
+          FINGERPRINT: bc6891a671d2c65f07d64aab97509120582380f6c5b25e12325b6774e3add2ab
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Add the signing key to the repository's secrets first."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+          ./gradlew assembleRelease
+          rm "$ANDROID_KEYSTORE_FILE"
+          cp app/build/outputs/apk/release/app-release.apk finance-tracker.apk
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs finance-tracker.apk | grep "$FINGERPRINT"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: app
+          path: android/finance-tracker.apk
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push'
+    needs: [check, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: app
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 1.0.${{ github.run_number }}
+          DOWNLOAD: ${{ github.server_url }}/${{ github.repository }}/releases/download/v1.0.${{ github.run_number }}/finance-tracker.apk
+        run: |
+          gh release create "v$VERSION" finance-tracker.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Finance Tracker $VERSION" \
+            --notes "**[Download for Android]($DOWNLOAD)**, then open the file. Installing it over an older version keeps your data." \
+            --generate-notes
