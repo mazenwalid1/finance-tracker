@@ -20,28 +20,30 @@ export function SixMonths({
   const [active, setActive] = useState<string | null>(null);
   const max = Math.max(...data.flatMap((point) => [point.income, point.expenses]));
 
-  if (max === 0) {
-    return <p className="text-muted">Nothing added in these six months.</p>;
-  }
-
   const shown =
     data.find((point) => point.month === (active ?? month)) ?? data[5];
-  const height = (value: number) => ({ height: `${(value / max) * 100}%` });
+  const height = (value: number) => ({ height: `${(value / (max || 1)) * 100}%` });
 
   return (
     <div>
       <p className="mb-3 text-sm text-muted">{formatMonth(shown.month)}</p>
-      <dl className="mb-5 flex flex-wrap gap-x-6 gap-y-1">
+      {/* Always the same height: if the chart moved, taps would miss. */}
+      <dl className="mb-5 grid grid-cols-2 gap-x-4">
         {(
           [
             ["Came in", shown.income, "bg-income"],
             ["Spent", shown.expenses, "bg-expense"],
           ] as const
         ).map(([label, value, color]) => (
-          <div key={label} className="flex items-center gap-2">
-            <span aria-hidden="true" className={`size-3 rounded-sm ${color}`} />
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="font-medium">{formatMoney(value)}</dd>
+          <div key={label} className="min-w-0">
+            <dt className="flex items-center gap-2 text-sm text-muted">
+              <span
+                aria-hidden="true"
+                className={`size-3 rounded-sm ${color}`}
+              />
+              {label}
+            </dt>
+            <dd className="truncate font-medium">{formatMoney(value)}</dd>
           </div>
         ))}
       </dl>
@@ -51,8 +53,9 @@ export function SixMonths({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 border-t border-line text-right text-xs text-faint"
         >
-          {formatAxisAmount(max)}
+          {max > 0 && formatAxisAmount(max)}
         </div>
+        {/* Shown even when every month is empty, so another can be picked. */}
         <div className="grid grid-cols-6" onMouseLeave={() => setActive(null)}>
           {data.map((point) => (
             <button
@@ -60,7 +63,12 @@ export function SixMonths({
               type="button"
               aria-pressed={point.month === month}
               aria-label={`${formatMonth(point.month)}: came in ${formatMoney(point.income)}, spent ${formatMoney(point.expenses)}`}
-              onClick={() => onSelect(point.month)}
+              onClick={() => {
+                // A tap also focuses, which would keep this month's figures
+                // showing after another one is chosen.
+                setActive(null);
+                onSelect(point.month);
+              }}
               onMouseEnter={() => setActive(point.month)}
               onFocus={() => setActive(point.month)}
               onBlur={() => setActive(null)}

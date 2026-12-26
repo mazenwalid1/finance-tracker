@@ -82,6 +82,18 @@ export const getComparison = (
   return { current, previous, percentChange: getPercentChange(current, previous) };
 };
 
+/**
+ * The last month of the six-month chart that shows `monthKey`. Charts go back
+ * from the current month in steps of six, so picking a month in one never
+ * moves it.
+ */
+export const getChartEnd = (monthKey: string, currentMonth: string) => {
+  if (monthKey > currentMonth) return monthKey;
+  let end = currentMonth;
+  while (monthKey < shiftMonth(end, -5)) end = shiftMonth(end, -6);
+  return end;
+};
+
 export const getLastSixMonths = (
   transactions: Transaction[],
   endMonthKey: string,

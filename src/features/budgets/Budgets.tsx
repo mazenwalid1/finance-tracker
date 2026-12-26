@@ -1,11 +1,7 @@
 import { Plus } from "lucide-react";
+import { MonthSelect } from "../../components/MonthSelect";
 import { StorageAlert } from "../../components/StorageAlert";
 import { useTransactions } from "../../context/transactions-context";
-import { formatMonth } from "../../lib/format";
-import {
-  getMonthKey,
-  getMonthOptions,
-} from "../analytics/utils/financeCalculations";
 import { BudgetRow } from "./BudgetRow";
 import { getBudgetStatuses } from "./budgetCalculations";
 import { toLocalIsoDate } from "../../lib/dates";
@@ -43,20 +39,7 @@ export function Budgets({
     <div className="px-5 py-6 sm:px-8 lg:px-0 lg:py-4">
       <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">Budgets</h1>
-        <select
-          aria-label="Month"
-          value={month}
-          onChange={(event) => onMonthChange(event.target.value)}
-          className="field w-auto!"
-        >
-          {getMonthOptions(transactions, getMonthKey(new Date())).map(
-            (item) => (
-              <option key={item} value={item}>
-                {formatMonth(item)}
-              </option>
-            ),
-          )}
-        </select>
+        <MonthSelect month={month} onChange={onMonthChange} />
       </div>
 
       {storageError && (

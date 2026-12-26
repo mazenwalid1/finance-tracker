@@ -7,7 +7,7 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
-import type { View } from "../hooks/useView";
+import type { View } from "../hooks/useRoute";
 
 const ITEMS: { view: View; label: string; icon: LucideIcon; wide?: true }[] = [
   { view: "home", label: "Home", icon: House },
