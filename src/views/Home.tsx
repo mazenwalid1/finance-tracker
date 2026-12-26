@@ -18,6 +18,8 @@ import {
 import { BudgetRow } from "../features/budgets/BudgetRow";
 import { getBudgetStatuses } from "../features/budgets/budgetCalculations";
 import { useBudgets } from "../features/budgets/budgets-context";
+import { PeopleSection } from "../features/people/PeopleSection";
+import { usePeople } from "../features/people/people-context";
 import type { Transaction } from "../types";
 
 const link =
@@ -29,18 +31,22 @@ export function Home({
   onAdd,
   onEdit,
   onCategory,
+  onPerson,
 }: {
   month: string;
   onMonthChange: (month: string) => void;
   onAdd: () => void;
   onEdit: (transaction: Transaction) => void;
   onCategory: (category: string) => void;
+  onPerson: (name: string) => void;
 }) {
   const { transactions } = useTransactions();
   const { budgets } = useBudgets();
+  const { isCounted } = usePeople();
+  const counted = transactions.filter(isCounted);
 
-  const insights = getFinancialInsights(transactions, month);
-  const topBudgets = getBudgetStatuses(budgets, transactions, month).slice(0, 3);
+  const insights = getFinancialInsights(counted, month);
+  const topBudgets = getBudgetStatuses(budgets, counted, month).slice(0, 3);
   const recent = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
@@ -51,10 +57,10 @@ export function Home({
         month={month}
         months={getMonthOptions(transactions, getMonthKey(new Date()))}
         onMonthChange={onMonthChange}
-        balance={getTotalBalance(transactions)}
-        income={getComparison(transactions, month, "income")}
-        expenses={getComparison(transactions, month, "expenses")}
-        savings={getComparison(transactions, month, "savings")}
+        balance={getTotalBalance(counted)}
+        income={getComparison(counted, month, "income")}
+        expenses={getComparison(counted, month, "expenses")}
+        savings={getComparison(counted, month, "savings")}
       />
 
       {transactions.length === 0 ? (
@@ -80,14 +86,16 @@ export function Home({
           </div>
           <Section title="Where it went">
             <CategoryBars
-              data={getCategorySpending(transactions, month)}
+              data={getCategorySpending(counted, month)}
               onSelect={onCategory}
             />
           </Section>
 
+          <PeopleSection month={month} onPerson={onPerson} />
+
           <Section title="Last six months">
             <SixMonths
-              data={getLastSixMonths(transactions, month)}
+              data={getLastSixMonths(counted, month)}
               month={month}
               onSelect={onMonthChange}
             />

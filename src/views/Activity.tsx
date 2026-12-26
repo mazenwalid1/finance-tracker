@@ -5,6 +5,7 @@ import { useTransactions } from "../context/transactions-context";
 import { BankMessages } from "../features/bank-messages/BankMessages";
 import { UnreadBankSms } from "../features/bank-messages/UnreadBankSms";
 import type { BankSms } from "../features/bank-messages/useBankSms";
+import { usePeople } from "../features/people/people-context";
 import { categoryKey, getCategories } from "../lib/categories";
 import { createCsv } from "../lib/csv";
 import { downloadFile } from "../lib/download";
@@ -38,6 +39,7 @@ export function Activity({
   onEdit: (transaction: Transaction) => void;
 }) {
   const { transactions } = useTransactions();
+  const { isCounted } = usePeople();
   const [search, setSearch] = useState("");
   const [type, setType] = useState<TransactionType | "">("");
   const [selectedCategory, setCategory] = useState(
@@ -256,7 +258,7 @@ export function Activity({
           <div className="flex min-h-11 flex-wrap items-center gap-x-3 text-sm text-muted">
             <p>
               {filtered.length} of {transactions.length} shown · Net{" "}
-              {formatMoney(sumMoney(filtered.map(signed)))}
+              {formatMoney(sumMoney(filtered.filter(isCounted).map(signed)))}
             </p>
             {hasFilters && (
               <button

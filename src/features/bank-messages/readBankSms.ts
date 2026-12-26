@@ -6,6 +6,21 @@ import { suggestCategory } from "./suggestCategory";
 
 export type Sms = { sender: string; text: string; date: number };
 
+/** Saved transfers without the bank's spelling of the name, with it added. */
+export function readPartyNames(messages: Sms[], transactions: Transaction[]) {
+  const names = new Map(
+    messages.flatMap((sms) =>
+      parseBankMessages(sms.text, new Date(sms.date)).found.map(
+        ({ id, party }) => [id, party] as const,
+      ),
+    ),
+  );
+  return transactions.flatMap((item) => {
+    const party = item.party === undefined ? names.get(item.id) : undefined;
+    return party ? [{ ...item, party }] : [];
+  });
+}
+
 /**
  * Finds new transactions in received SMS. A sender counts as a bank once one
  * of its messages was read, so other companies are never reported as unread.

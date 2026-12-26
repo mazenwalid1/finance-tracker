@@ -1,3 +1,4 @@
+import { usePeople } from "../features/people/people-context";
 import { formatDate, formatMoney } from "../lib/format";
 import type { Transaction } from "../types";
 import { CategoryIcon } from "./CategoryIcon";
@@ -11,10 +12,12 @@ export function TransactionRow({
   showDate?: boolean;
   onEdit: (transaction: Transaction) => void;
 }) {
+  const { isCounted } = usePeople();
   const { type, amount, category, date } = transaction;
   const note = transaction.note?.trim();
   const income = type === "income";
-  const detail = [note ? category : "", showDate ? formatDate(date) : ""]
+  const detail = [note ? category : "", showDate ? formatDate(date) : "",
+    isCounted(transaction) ? "" : "Not counted"]
     .filter(Boolean)
     .join(" · ");
 

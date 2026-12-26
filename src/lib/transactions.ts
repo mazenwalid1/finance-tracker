@@ -12,7 +12,8 @@ export const isTransaction = (item: unknown): item is Transaction => {
     transaction.amount > 0 &&
     typeof transaction.category === "string" &&
     typeof transaction.date === "string" &&
-    (transaction.note === undefined || typeof transaction.note === "string")
+    (transaction.note === undefined || typeof transaction.note === "string") &&
+    (transaction.party === undefined || typeof transaction.party === "string")
   );
 };
 

@@ -22,6 +22,8 @@ export type ParseResult = {
 type Pattern = {
   type: Transaction["type"];
   regex: RegExp;
+  /** Sent to or received from a person. */
+  transfer?: boolean;
   /** Gives the id from the reference number, so a cancellation can find it. */
   byReference?: boolean;
 };
@@ -40,6 +42,7 @@ const PATTERNS: Pattern[] = [
   },
   {
     type: "income",
+    transfer: true,
     regex: new RegExp(
       String.raw`تم\s+[إا]ضافة\s+تحويل\s+لحظي\s+لحسابكم\s+رقم\s+\S+\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+من\s+(?<party>.+?)\s+رقم\s+مرجعي\s+\d+\s+يوم\s+(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})`,
       "gs",
@@ -47,6 +50,7 @@ const PATTERNS: Pattern[] = [
   },
   {
     type: "expense",
+    transfer: true,
     byReference: true,
     regex: new RegExp(
       String.raw`تم\s+تنفيذ\s+تحويل\s+لحظي\s+من\s+حسابكم\s+رقم\s+\S+\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+[إا]ل[ىي]\s+(?<party>.+?)\s+رقم\s+مرجعي\s+(?<reference>\d+)\s+يوم\s+(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})`,
@@ -63,6 +67,7 @@ const PATTERNS: Pattern[] = [
   },
   {
     type: "income",
+    transfer: true,
     regex: new RegExp(
       String.raw`تم\s+[إا]ضافة\s+تحويل\s+لحظي\s+لبطاقتكم\s+مسبقة\s+الدفع\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+من\s+(?<party>.+?)\s+رقم\s+مرجعي\s+\d+\s+يوم\s+(?<day>\d{1,2})-(?<month>\d{1,2})(?![\d-])`,
       "gs",
@@ -70,6 +75,7 @@ const PATTERNS: Pattern[] = [
   },
   {
     type: "expense",
+    transfer: true,
     byReference: true,
     regex: new RegExp(
       String.raw`تم\s+تنفيذ\s+تحويل\s+لحظي\s+من\s+بطاقتكم\s+مسبقة\s+الدفع\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+[إا]ل[ىي]\s+(?<party>.+?)\s+رقم\s+مرجعي\s+(?<reference>\d+)\s+يوم\s+(?<day>\d{1,2})-(?<month>\d{1,2})(?![\d-])`,
@@ -116,7 +122,7 @@ const createTransferId = (reference: string) =>
  * Transfers hide part of the name: "SAMPLE A*** B****" becomes "SAMPLE A B".
  * Card machines put their company first: "GEIDEA*SHOP" becomes "SHOP".
  */
-const cleanParty = (party: string) => {
+export const cleanParty = (party: string) => {
   const name = party
     .replace(/\s+/g, " ")
     .trim()
@@ -161,7 +167,7 @@ export function parseBankMessages(
   let rest = normalize(input);
   const found = new Map<string, BankTransaction>();
 
-  PATTERNS.forEach(({ type, regex, byReference }) => {
+  PATTERNS.forEach(({ type, regex, transfer, byReference }) => {
     rest = rest.replace(regex, (message: string, ...args: unknown[]) => {
       const groups = args.at(-1) as Record<string, string>;
       const amount = Number(groups.amount.replaceAll(",", ""));
@@ -181,6 +187,7 @@ export function parseBankMessages(
         amount,
         date,
         note: cleanParty(groups.party),
+        ...(transfer && { party: groups.party.replace(/\s+/g, " ").trim() }),
       });
       return "";
     });

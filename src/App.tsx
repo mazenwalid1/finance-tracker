@@ -8,6 +8,8 @@ import { getMonthKey } from "./features/analytics/utils/financeCalculations";
 import { getSameShop } from "./features/bank-messages/suggestCategory";
 import { useBankSms } from "./features/bank-messages/useBankSms";
 import { Budgets } from "./features/budgets/Budgets";
+import { PersonSheet } from "./features/people/PersonSheet";
+import { usePeople } from "./features/people/people-context";
 import { useAndroid } from "./hooks/useAndroid";
 import { useView } from "./hooks/useView";
 import type { Transaction } from "./types";
@@ -32,10 +34,14 @@ export default function App() {
     canResetStorage,
     clearUnreadableStorage,
   } = useTransactions();
+  const { findByName } = usePeople();
   const view = useView();
   const [month, setMonth] = useState(() => getMonthKey(new Date()));
   /** The dialog is closed, adding ("new"), or editing a transaction. */
   const [dialog, setDialog] = useState<Transaction | "new" | null>(null);
+  /** One of the names of the open person. Their id can change. */
+  const [personName, setPersonName] = useState<string | null>(null);
+  const person = personName === null ? undefined : findByName(personName);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [filter, setFilter] = useState<ActivityFilter | null>(null);
 
@@ -50,7 +56,11 @@ export default function App() {
   useAndroid({
     // Home starts with the dark hero, right under the status bar.
     darkTop: view === "home",
-    onBack: dialog ? () => setDialog(null) : null,
+    onBack: dialog
+      ? () => setDialog(null)
+      : person
+        ? () => setPersonName(null)
+        : null,
   });
 
   const closeToast = useCallback(() => setToast(null), []);
@@ -123,6 +133,7 @@ export default function App() {
                 });
                 location.hash = "activity";
               }}
+              onPerson={setPersonName}
             />
           )}
           {view === "activity" && (
@@ -141,6 +152,14 @@ export default function App() {
 
       <Nav view={view} onAdd={() => setDialog("new")} />
 
+      {person && (
+        <PersonSheet
+          person={person}
+          month={month}
+          onEdit={setDialog}
+          onClose={() => setPersonName(null)}
+        />
+      )}
       {dialog && (
         <TransactionModal
           transaction={dialog === "new" ? undefined : dialog}

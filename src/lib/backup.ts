@@ -1,12 +1,17 @@
 import { isBudgetList } from "../features/budgets/budgetCalculations";
-import type { Budget, Transaction } from "../types";
+import { isPersonList } from "../features/people/people";
+import type { Budget, Person, Transaction } from "../types";
 import { DAY_MS } from "./dates";
 import { isTransactionList } from "./transactions";
 
 const APP = "finance-tracker";
 const VERSION = 1;
 
-export type Backup = { transactions: Transaction[]; budgets: Budget[] };
+export type Backup = {
+  transactions: Transaction[];
+  budgets: Budget[];
+  people: Person[];
+};
 
 export const createBackup = (backup: Backup, now = new Date()) =>
   JSON.stringify(
@@ -45,12 +50,16 @@ export function parseBackup(text: string): Backup {
   ) {
     throw new Error("This backup contains damaged transactions.");
   }
-  // Backups made before budgets existed do not have this field.
+  // Backups made before budgets or people existed do not have these fields.
   const budgets = file.budgets ?? [];
   if (!isBudgetList(budgets)) {
     throw new Error("This backup contains damaged budgets.");
   }
-  return { transactions: file.transactions, budgets };
+  const people = file.people ?? [];
+  if (!isPersonList(people)) {
+    throw new Error("This backup contains damaged people.");
+  }
+  return { transactions: file.transactions, budgets, people };
 }
 
 /** Incoming transactions that are not already saved. */

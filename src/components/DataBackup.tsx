@@ -2,6 +2,8 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { useTransactions } from "../context/transactions-context";
 import { getMissingBudgets } from "../features/budgets/budgetCalculations";
 import { useBudgets } from "../features/budgets/budgets-context";
+import { getMissingPeople } from "../features/people/people";
+import { usePeople } from "../features/people/people-context";
 import { useBackup } from "../hooks/useBackup";
 import { getMissingTransactions, parseBackup } from "../lib/backup";
 import { toLocalIsoDate } from "../lib/dates";
@@ -13,6 +15,7 @@ const count = (n: number, noun: string) =>
 export function DataBackup() {
   const { transactions, restore } = useTransactions();
   const { budgets, restore: restoreBudgets } = useBudgets();
+  const { saved: people, restore: restorePeople } = usePeople();
   const { savedAt, save } = useBackup();
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<{
@@ -45,9 +48,12 @@ export function DataBackup() {
           "transaction",
         ),
         count(getMissingBudgets(budgets, backup.budgets).length, "budget"),
+        getMissingPeople(people, backup.people).length > 0 &&
+          "your choices for people",
       ].filter(Boolean);
       restore(backup.transactions);
       restoreBudgets(backup.budgets);
+      restorePeople(backup.people);
       setMessage({
         text:
           restored.length === 0
