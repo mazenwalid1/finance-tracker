@@ -22,11 +22,12 @@ describe("backup", () => {
     const backup = {
       transactions: [transaction],
       budgets: [{ category: "Food", amount: 100 }],
+      people: [{ id: "p", name: "Sara", names: ["SARA A**"], excluded: true }],
     };
     expect(parseBackup(createBackup(backup))).toEqual(backup);
   });
 
-  it("reads backups made before budgets existed", () => {
+  it("reads backups made before budgets and people existed", () => {
     const old = JSON.stringify({
       app: "finance-tracker",
       version: 1,
@@ -35,6 +36,7 @@ describe("backup", () => {
     expect(parseBackup(old)).toEqual({
       transactions: [transaction],
       budgets: [],
+      people: [],
     });
   });
 
@@ -47,11 +49,11 @@ describe("backup", () => {
       "different version",
     ],
     [
-      createBackup({ transactions: [{ ...transaction, date: "2026-02-31" }], budgets: [] }),
+      createBackup({ transactions: [{ ...transaction, date: "2026-02-31" }], budgets: [], people: [] }),
       "damaged",
     ],
     [
-      createBackup({ transactions: [{ ...transaction, amount: -1 }], budgets: [] }),
+      createBackup({ transactions: [{ ...transaction, amount: -1 }], budgets: [], people: [] }),
       "damaged",
     ],
   ])("rejects %s", (text, message) => {

@@ -1,18 +1,22 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import App from "./App";
 import { TransactionsProvider } from "./context/TransactionsContext";
 import { BudgetsProvider } from "./features/budgets/BudgetsProvider";
+import { PeopleProvider } from "./features/people/PeopleProvider";
 import { createBackup } from "./lib/backup";
+import { toLocalIsoDate } from "./lib/dates";
 import type { Transaction } from "./types";
 
 const renderApp = () =>
   render(
     <TransactionsProvider>
-      <BudgetsProvider>
-        <App />
-      </BudgetsProvider>
+      <PeopleProvider>
+        <BudgetsProvider>
+          <App />
+        </BudgetsProvider>
+      </PeopleProvider>
     </TransactionsProvider>,
   );
 
@@ -268,6 +272,7 @@ describe("App", () => {
       [createBackup({
           transactions: [rent, food],
           budgets: [{ category: "Food", amount: 50 }],
+          people: [],
         })],
       "backup.json",
       { type: "application/json" },
@@ -276,6 +281,63 @@ describe("App", () => {
 
     expect(await screen.findByText("Restored 1 transaction and 1 budget.")).toBeVisible();
     expect(saved()).toEqual([food, rent]);
+  });
+
+  it("groups transfers by person and can leave someone out of the totals", async () => {
+    const user = userEvent.setup();
+    const date = toLocalIsoDate(new Date());
+    const transfer = (
+      id: string,
+      type: Transaction["type"],
+      amount: number,
+      party: string,
+    ): Transaction => ({
+      id,
+      type,
+      amount,
+      party,
+      note: party.replaceAll("*", ""),
+      category: "Transfers",
+      date,
+    });
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify([
+        transfer("1", "expense", 100, "SARA A**"),
+        transfer("2", "expense", 50, "SARA A**"),
+        transfer("3", "income", 40, "SARA ALI"),
+        transfer("4", "expense", 7, "OMAR B***"),
+      ]),
+    );
+    renderApp();
+    const spent = () =>
+      screen.getByRole("region", { name: "Month summary" }).textContent;
+    expect(spent()).toContain("157");
+
+    await user.click(
+      screen.getByRole("button", { name: /^SARA ALI\s*2 transfers.*150/ }),
+    );
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText("Went out overall").parentElement).toHaveTextContent(
+      "110",
+    );
+
+    await user.click(sheet.getByLabelText(/Don't count in my totals/));
+    expect(sheet.getAllByText(/Not counted/)).toHaveLength(3);
+
+    await user.clear(sheet.getByLabelText("Name"));
+    await user.type(sheet.getByLabelText("Name"), "Sara");
+    await user.click(sheet.getByRole("button", { name: "Rename" }));
+    expect(sheet.getByRole("heading", { name: "Sara" })).toBeVisible();
+    await user.click(sheet.getByRole("button", { name: "Close" }));
+
+    expect(spent()).not.toContain("157");
+    expect(
+      screen.getByRole("button", { name: /^Sara\s*2 transfers · Not counted/ }),
+    ).toBeVisible();
+    expect(JSON.parse(localStorage.getItem("people")!)).toMatchObject([
+      { name: "Sara", names: ["SARA A**", "SARA ALI"], excluded: true },
+    ]);
   });
 
   it("never overwrites unreadable saved data on its own", async () => {

@@ -12,6 +12,7 @@ import {
 } from "../analytics/utils/financeCalculations";
 import { BudgetRow } from "./BudgetRow";
 import { getBudgetStatuses } from "./budgetCalculations";
+import { usePeople } from "../people/people-context";
 import { useBudgets } from "./budgets-context";
 
 const schema = z.object({
@@ -29,6 +30,7 @@ export function Budgets({
   onMonthChange: (month: string) => void;
 }) {
   const { transactions } = useTransactions();
+  const { isCounted } = usePeople();
   const {
     budgets,
     save,
@@ -47,7 +49,11 @@ export function Budgets({
     defaultValues: { category: "" },
   });
 
-  const statuses = getBudgetStatuses(budgets, transactions, month);
+  const statuses = getBudgetStatuses(
+    budgets,
+    transactions.filter(isCounted),
+    month,
+  );
   const suggestions = getCategories(
     transactions.filter((transaction) => transaction.type === "expense"),
   );

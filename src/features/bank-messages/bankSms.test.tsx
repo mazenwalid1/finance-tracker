@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../App";
 import { TransactionsProvider } from "../../context/TransactionsContext";
 import { BudgetsProvider } from "../budgets/BudgetsProvider";
+import { PeopleProvider } from "../people/PeopleProvider";
 import { readBankSms, type Sms } from "./readBankSms";
 
 const phone = vi.hoisted(() => ({
@@ -94,9 +95,11 @@ describe("bank messages in the app", () => {
   const renderApp = () =>
     render(
       <TransactionsProvider>
-        <BudgetsProvider>
-          <App />
-        </BudgetsProvider>
+        <PeopleProvider>
+          <BudgetsProvider>
+            <App />
+          </BudgetsProvider>
+        </PeopleProvider>
       </TransactionsProvider>,
     );
   const turnOn = async () => {
@@ -164,6 +167,31 @@ describe("bank messages in the app", () => {
     await act(async () => phone.resume());
     await waitFor(() => expect(saved()).toEqual([]));
     expect(screen.getByText("Removed 1 cancelled")).toBeInTheDocument();
+  });
+
+  it("adds the bank's name to transfers saved by an older version", async () => {
+    const message = { ...sms("BANK", SENT), date: Date.UTC(2026, 2, 10, 22) };
+    const [old] = readBankSms([message], [], []).added;
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify([{ ...old, party: undefined, category: "Gifts" }]),
+    );
+    localStorage.setItem(
+      "bank-sms",
+      JSON.stringify({
+        on: true,
+        since: message.date,
+        senders: ["BANK"],
+        unread: [],
+      }),
+    );
+    phone.inbox = [message];
+    renderApp();
+    await waitFor(() =>
+      expect(saved()).toEqual([
+        { ...old, party: "SAMPLE A****", category: "Gifts" },
+      ]),
+    );
   });
 
   it("shows the app version in Settings", async () => {

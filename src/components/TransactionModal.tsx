@@ -1,5 +1,5 @@
-import { Trash2, X } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { Trash2 } from "lucide-react";
+import { useLayoutEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,6 +13,7 @@ import {
 } from "../lib/categories";
 import { toLocalIsoDate } from "../lib/dates";
 import type { Transaction } from "../types";
+import { Sheet } from "./Sheet";
 
 const schema = z.object({
   type: z.enum(["income", "expense"]),
@@ -37,8 +38,6 @@ export function TransactionModal({
   onClose: () => void;
 }) {
   const { transactions, add, update } = useTransactions();
-  const dialog = useRef<HTMLDialogElement>(null);
-
 
   const {
     register,
@@ -57,14 +56,7 @@ export function TransactionModal({
     },
   });
 
-  // showModal() keeps focus inside and gives it back when the dialog closes.
-  // A layout effect closes it while it is still in the page.
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    setFocus("amount");
-    return () => element?.close();
-  }, [setFocus]);
+  useLayoutEffect(() => setFocus("amount"), [setFocus]);
 
   const type = useWatch({ control, name: "type" });
   const category = useWatch({ control, name: "category" });
@@ -77,7 +69,7 @@ export function TransactionModal({
     );
 
     if (transaction) {
-      const edited = { ...values, category, id: transaction.id };
+      const edited = { ...transaction, ...values, category };
       update(edited);
       onEdited(transaction, edited);
     } else {
@@ -93,34 +85,15 @@ export function TransactionModal({
   const error = "text-sm text-expense-ink";
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="transaction-modal-heading"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      className="mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-lg animate-sheet overflow-y-auto rounded-t-3xl bg-surface text-ink backdrop:bg-black/50 sm:my-auto sm:rounded-3xl"
+    <Sheet
+      title={transaction ? "Edit transaction" : "Add transaction"}
+      onClose={onClose}
     >
       <form
         noValidate
         onSubmit={handleSubmit(onSubmit)}
-        className="flex flex-col gap-5 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-8"
+        className="flex flex-col gap-5"
       >
-        <div className="flex items-center justify-between">
-          <h2 id="transaction-modal-heading" className="text-xl font-semibold">
-            {transaction ? "Edit transaction" : "Add transaction"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="-mr-2 flex size-11 items-center justify-center rounded-xl text-muted hover:bg-sunk"
-          >
-            <X size={22} aria-hidden="true" />
-          </button>
-        </div>
-
         <div className="flex rounded-xl bg-sunk p-1">
           {(["expense", "income"] as const).map((t) => (
             <button
@@ -218,6 +191,6 @@ export function TransactionModal({
           </button>
         </div>
       </form>
-    </dialog>
+    </Sheet>
   );
 }

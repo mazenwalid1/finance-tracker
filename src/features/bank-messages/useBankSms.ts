@@ -3,9 +3,11 @@ import { Capacitor } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
 import { useTransactions } from "../../context/transactions-context";
 import { useStoredState } from "../../hooks/useStoredState";
+import { DAY_MS } from "../../lib/dates";
 import type { Transaction } from "../../types";
+import { isBankTransfer } from "../people/people";
 import { BankSmsPlugin } from "./bankSmsPlugin";
-import { readBankSms, type Sms } from "./readBankSms";
+import { readBankSms, readPartyNames, type Sms } from "./readBankSms";
 
 type Settings = {
   on: boolean;
@@ -40,7 +42,8 @@ export type BankSms = ReturnType<typeof useBankSms>;
 /** Adds transactions from bank SMS each time the app opens. */
 export function useBankSms(onChange: (change: BankSmsChange) => void) {
   const available = Capacitor.isNativePlatform();
-  const { transactions, restore, remove, storageError } = useTransactions();
+  const { transactions, restore, update, remove, storageError } =
+    useTransactions();
   const { value: settings, setValue: setSettings } = useStoredState(
     "bank-sms",
     OFF,
@@ -48,6 +51,23 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
   );
   const [problem, setProblem] = useState<"permission" | "read" | null>(null);
   const busy = useRef(false);
+  /** How many transfers had no name after the last look. */
+  const nameless = useRef(0);
+
+  /** Older versions did not save the bank's spelling of a name. */
+  const addPartyNames = async () => {
+    const missing = latest.current.transactions.filter(
+      (item) => isBankTransfer(item) && item.party === undefined,
+    );
+    if (missing.length === nameless.current) return;
+    const first = missing.map(({ date }) => date).sort()[0];
+    const { messages } = await BankSmsPlugin.getMessages({
+      since: new Date(`${first}T00:00:00`).getTime() - DAY_MS,
+    });
+    const named = readPartyNames(messages, latest.current.transactions);
+    nameless.current = missing.length - named.length;
+    if (named.length > 0) latest.current.update(...named);
+  };
 
   const check = async ({ on, since, senders, unread }: Settings) => {
     // Without working storage, checked messages would be lost.
@@ -59,6 +79,7 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
         setProblem("permission");
         return;
       }
+      await addPartyNames();
       const { messages: received } = await BankSmsPlugin.getMessages({ since });
       // An app update may be able to read messages that waited until now.
       const messages = [...unread, ...received];
@@ -95,6 +116,7 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
   const latest = useRef({
     transactions,
     restore,
+    update,
     remove,
     onChange,
     check,
@@ -104,6 +126,7 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
     latest.current = {
       transactions,
       restore,
+      update,
       remove,
       onChange,
       check,
