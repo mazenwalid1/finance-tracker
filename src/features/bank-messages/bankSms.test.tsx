@@ -1,10 +1,11 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../App";
 import { TransactionsProvider } from "../../context/TransactionsContext";
 import { BudgetsProvider } from "../budgets/BudgetsProvider";
 import { PeopleProvider } from "../people/PeopleProvider";
+import type { Transaction } from "../../types";
 import { readBankSms, type Sms } from "./readBankSms";
 
 const phone = vi.hoisted(() => ({
@@ -169,12 +170,34 @@ describe("bank messages in the app", () => {
     expect(screen.getByText("Removed 1 cancelled")).toBeInTheDocument();
   });
 
+  it("adds the bank to purchases saved by an older version", async () => {
+    await turnOn();
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    const [item] = saved() as Transaction[];
+    expect(item.bank).toBe("Banque Misr");
+    cleanup();
+    const byHand = { ...item, id: "by-hand", bank: undefined };
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify([{ ...item, bank: undefined, category: "Gifts" }, byHand]),
+    );
+    renderApp();
+    await waitFor(() =>
+      expect(saved()).toEqual([
+        { ...item, category: "Gifts" },
+        JSON.parse(JSON.stringify(byHand)),
+      ]),
+    );
+  });
+
   it("adds the bank's name to transfers saved by an older version", async () => {
     const message = { ...sms("BANK", SENT), date: Date.UTC(2026, 2, 10, 22) };
     const [old] = readBankSms([message], [], []).added;
     localStorage.setItem(
       "transactions",
-      JSON.stringify([{ ...old, party: undefined, category: "Gifts" }]),
+      JSON.stringify([
+        { ...old, party: undefined, bank: undefined, category: "Gifts" },
+      ]),
     );
     localStorage.setItem(
       "bank-sms",

@@ -5,9 +5,9 @@ import { useTransactions } from "../../context/transactions-context";
 import { useStoredState } from "../../hooks/useStoredState";
 import { DAY_MS } from "../../lib/dates";
 import type { Transaction } from "../../types";
-import { isBankTransfer } from "../people/people";
 import { BankSmsPlugin } from "./bankSmsPlugin";
-import { readBankSms, readPartyNames, type Sms } from "./readBankSms";
+import { isFromMessage } from "./parseBankMessages";
+import { readBankSms, readMissingDetails, type Sms } from "./readBankSms";
 
 type Settings = {
   on: boolean;
@@ -53,22 +53,28 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
   const busy = useRef(false);
   /** Where to start once SMS is allowed in the phone's settings. */
   const waitingSince = useRef<number | null>(null);
-  /** How many transfers had no name after the last look. */
-  const nameless = useRef(0);
+  /** How many had no bank after the last look. */
+  const incomplete = useRef(0);
 
-  /** Older versions did not save the bank's spelling of a name. */
-  const addPartyNames = async () => {
+  /** Older versions did not save the bank, or its spelling of a name. */
+  const addMissingDetails = async () => {
     const missing = latest.current.transactions.filter(
-      (item) => isBankTransfer(item) && item.party === undefined,
+      (item) => isFromMessage(item) && item.bank === undefined,
     );
-    if (missing.length === nameless.current) return;
+    if (missing.length === incomplete.current) return;
     const first = missing.map(({ date }) => date).sort()[0];
     const { messages } = await BankSmsPlugin.getMessages({
       since: new Date(`${first}T00:00:00`).getTime() - DAY_MS,
     });
-    const named = readPartyNames(messages, latest.current.transactions);
-    nameless.current = missing.length - named.length;
-    if (named.length > 0) latest.current.update(...named);
+    const completed = readMissingDetails(
+      messages,
+      latest.current.transactions,
+    );
+    incomplete.current =
+      missing.length -
+      completed.filter(({ id }) => missing.some((item) => item.id === id))
+        .length;
+    if (completed.length > 0) latest.current.update(...completed);
   };
 
   const check = async ({ on, since, senders, unread }: Settings) => {
@@ -81,7 +87,7 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
         setProblem("permission");
         return;
       }
-      await addPartyNames();
+      await addMissingDetails();
       const { messages: received } = await BankSmsPlugin.getMessages({ since });
       // An app update may be able to read messages that waited until now.
       const messages = [...unread, ...received];

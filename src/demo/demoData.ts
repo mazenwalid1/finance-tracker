@@ -5,6 +5,9 @@ const MONTHS = 6;
 
 type Entry = Omit<Transaction, "id" | "date">;
 
+/** What the second bank is used for, so the demo has two. */
+const SECOND_BANK = ["Food", "Transport", "Entertainment"];
+
 const spent = (amount: number, category: string, note?: string): Entry => ({
   type: "expense",
   amount,
@@ -69,7 +72,15 @@ export const getDemoTransactions = (today: Date): Transaction[] => {
       const iso = toLocalIsoDate(date);
       if (date.getMonth() !== first.getMonth() || iso > end) break;
       getEntries(day, index).forEach((entry, position) =>
-        transactions.push({ ...entry, id: `demo-${iso}-${position}`, date: iso }),
+        transactions.push({
+          ...entry,
+          id: `demo-${iso}-${position}`,
+          date: iso,
+          bank:
+            SECOND_BANK.includes(entry.category) || entry.note === "Sara Nabil"
+              ? "Al Ahly"
+              : "Banque Misr",
+        }),
       );
     }
   }

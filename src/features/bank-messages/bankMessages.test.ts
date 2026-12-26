@@ -134,7 +134,7 @@ describe("Al Ahly messages", () => {
     const chat = [bought, received, secret, sentOut].join("\n");
     const { found, unread } = parseBankMessages(chat, new Date(2026, 11, 26));
     expect(found).toMatchObject([
-      { type: "income", amount: 60, date: "2026-12-24", note: "اسم للتجربة" },
+      { bank: "Al Ahly", type: "income", amount: 60, date: "2026-12-24", note: "اسم للتجربة" },
       { type: "expense", amount: 180, date: "2026-12-18", note: "Sample A B" },
       { type: "expense", amount: 1710.5, date: "2026-03-05", note: "SAMPLE REST" },
     ]);
@@ -204,7 +204,9 @@ describe("Arab Bank messages", () => {
   ])("reads %s", (text, type, amount, date, note, category) => {
     const { found, unread } = parseBankMessages(text, day);
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ type, amount, date, note });
+    expect(found[0]).toMatchObject({
+      type, amount, date, note, bank: "Arab Bank",
+    });
     expect(suggestCategory(found[0], [])).toBe(category);
     expect(unread).toEqual([]);
   });

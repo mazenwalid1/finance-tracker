@@ -11,12 +11,18 @@ import { useTransactions } from "../context/transactions-context";
 import { BankMessages } from "../features/bank-messages/BankMessages";
 import { UnreadBankSms } from "../features/bank-messages/UnreadBankSms";
 import type { BankSms } from "../features/bank-messages/useBankSms";
+import {
+  bankLabel,
+  getBanks,
+  isFromBank,
+  NO_BANK,
+} from "../features/banks/banks";
 import { usePeople } from "../features/people/people-context";
 import type { ActivityFilter } from "../hooks/useRoute";
 import { categoryKey, getCategories } from "../lib/categories";
 import { createCsv } from "../lib/csv";
 import { downloadFile } from "../lib/download";
-import { formatDay, formatMoney } from "../lib/format";
+import { formatDate, formatDay, formatMoney } from "../lib/format";
 import { sumMoney } from "../lib/money";
 import type { Transaction, TransactionType } from "../types";
 
@@ -46,10 +52,11 @@ export function Activity({
   const [selectedCategory, setCategory] = useState(
     initialFilter?.category ?? "",
   );
+  const [selectedBank, setBank] = useState(initialFilter?.bank ?? "");
   const [dateFrom, setDateFrom] = useState(initialFilter?.dateFrom ?? "");
   const [dateTo, setDateTo] = useState(initialFilter?.dateTo ?? "");
   const [bankOpen, setBankOpen] = useState(transactions.length === 0);
-  const [filtersOpen, setFiltersOpen] = useState(initialFilter !== null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [exportMessage, setExportMessage] = useState<{
     text: string;
@@ -63,23 +70,37 @@ export function Activity({
       (item) => categoryKey(item) === categoryKey(selectedCategory),
     ) ?? "";
 
+  const banks = useMemo(() => getBanks(transactions), [transactions]);
+  const bank =
+    [...banks, NO_BANK].includes(selectedBank) && banks.length > 0
+      ? selectedBank
+      : "";
+
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return transactions
       .filter((t) => {
-        const text = [t.note ?? "", t.category, t.type, t.date, t.amount]
+        const text = [
+          t.note ?? "",
+          t.category,
+          t.bank ?? "",
+          t.type,
+          t.date,
+          t.amount,
+        ]
           .join(" ")
           .toLocaleLowerCase();
         return (
           (!query || text.includes(query)) &&
           (!type || t.type === type) &&
           (!category || categoryKey(t.category) === categoryKey(category)) &&
+          (!bank || isFromBank(t, bank)) &&
           (!dateFrom || t.date >= dateFrom) &&
           (!dateTo || t.date <= dateTo)
         );
       })
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [category, dateFrom, dateTo, search, transactions, type]);
+  }, [bank, category, dateFrom, dateTo, search, transactions, type]);
 
   const days = useMemo(() => {
     const groups = new Map<string, Transaction[]>();
@@ -89,12 +110,25 @@ export function Activity({
     return [...groups];
   }, [filtered, limit]);
 
-  const hasFilters = Boolean(search || type || category || dateFrom || dateTo);
+  /** Shown while the filters are folded away. */
+  const chosen = [
+    category,
+    bank && bankLabel(bank),
+    dateFrom && dateTo
+      ? `${formatDate(dateFrom)} to ${formatDate(dateTo)}`
+      : dateFrom
+        ? `From ${formatDate(dateFrom)}`
+        : dateTo && `Until ${formatDate(dateTo)}`,
+  ].filter(Boolean);
+  const hasFilters = Boolean(
+    search || type || category || bank || dateFrom || dateTo,
+  );
 
   const clearFilters = () => {
     setSearch("");
     setType("");
     setCategory("");
+    setBank("");
     setDateFrom("");
     setDateTo("");
   };
@@ -219,9 +253,16 @@ export function Activity({
               onToggle={(event) => setFiltersOpen(event.currentTarget.open)}
             >
               <summary className="w-fit py-3 text-sm font-medium text-brand">
-                Category and dates
+                {banks.length > 0
+                  ? "Category, bank and dates"
+                  : "Category and dates"}
+                {!filtersOpen && chosen.length > 0 && (
+                  <bdi className="block pl-4 font-normal text-ink">
+                    {chosen.join(" · ")}
+                  </bdi>
+                )}
               </summary>
-              <div className="grid grid-cols-1 gap-3 pt-1 pb-2 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 pt-1 pb-2 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="field-label">
                   Category
                   <select
@@ -237,6 +278,23 @@ export function Activity({
                     ))}
                   </select>
                 </label>
+                {banks.length > 0 && (
+                  <label className="field-label">
+                    Bank
+                    <select
+                      value={bank}
+                      onChange={(event) => setBank(event.target.value)}
+                      className="field"
+                    >
+                      <option value="">All banks</option>
+                      {[...banks, NO_BANK].map((item) => (
+                        <option key={item} value={item}>
+                          {bankLabel(item)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 <label className="field-label">
                   Date from
                   <input
@@ -318,6 +376,7 @@ export function Activity({
                   <TransactionRow
                     key={transaction.id}
                     transaction={transaction}
+                    showBank={banks.length > 0}
                     onEdit={onEdit}
                   />
                 ))}

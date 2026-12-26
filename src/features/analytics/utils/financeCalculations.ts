@@ -82,6 +82,12 @@ export const getComparison = (
   return { current, previous, percentChange: getPercentChange(current, previous) };
 };
 
+/** The date of a month's last day. */
+export const getMonthEnd = (monthKey: string) => {
+  const [year, month] = monthKey.split("-").map(Number);
+  return `${monthKey}-${new Date(year, month, 0).getDate()}`;
+};
+
 /**
  * The last month of the six-month chart that shows `monthKey`. Charts go back
  * from the current month in steps of six, so picking a month in one never

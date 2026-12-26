@@ -12,6 +12,7 @@ import {
   matchCategory,
 } from "../lib/categories";
 import { toLocalIsoDate } from "../lib/dates";
+import { getBanks } from "../features/banks/banks";
 import type { Transaction } from "../types";
 import { Sheet } from "./Sheet";
 
@@ -21,6 +22,7 @@ const schema = z.object({
   category: z.string().trim().min(1, "Pick a category"),
   date: z.iso.date("Pick a date"),
   note: z.string().trim().optional(),
+  bank: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -68,16 +70,18 @@ export function TransactionModal({
       values.category,
     );
 
+    const bank = values.bank || undefined;
     if (transaction) {
-      const edited = { ...transaction, ...values, category };
+      const edited = { ...transaction, ...values, category, bank };
       update(edited);
       onEdited(transaction, edited);
     } else {
-      add({ ...values, category });
+      add({ ...values, category, bank });
     }
     onClose();
   };
 
+  const banks = getBanks(transactions);
   const suggestions = getCategoriesByUse(
     transactions.filter((item) => item.type === type),
   );
@@ -174,6 +178,20 @@ export function TransactionModal({
           Note (optional)
           <input className="field" {...register("note")} />
         </label>
+
+        {banks.length > 0 && (
+          <label className="field-label">
+            Bank (optional)
+            <select className="field" {...register("bank")}>
+              <option value="">No bank</option>
+              {banks.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <div className="mt-1 flex gap-3">
           {transaction && (
