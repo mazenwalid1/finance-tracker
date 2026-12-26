@@ -1,4 +1,10 @@
-import { ChevronRight, Download, MessageSquareText, Search } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  MessageSquareText,
+  Search,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { TransactionRow } from "../components/TransactionRow";
 import { useTransactions } from "../context/transactions-context";
@@ -6,6 +12,7 @@ import { BankMessages } from "../features/bank-messages/BankMessages";
 import { UnreadBankSms } from "../features/bank-messages/UnreadBankSms";
 import type { BankSms } from "../features/bank-messages/useBankSms";
 import { usePeople } from "../features/people/people-context";
+import type { ActivityFilter } from "../hooks/useRoute";
 import { categoryKey, getCategories } from "../lib/categories";
 import { createCsv } from "../lib/csv";
 import { downloadFile } from "../lib/download";
@@ -14,12 +21,6 @@ import { sumMoney } from "../lib/money";
 import type { Transaction, TransactionType } from "../types";
 
 const PAGE_SIZE = 100;
-
-export type ActivityFilter = {
-  category: string;
-  dateFrom: string;
-  dateTo: string;
-};
 
 const TYPES: { value: TransactionType | ""; label: string }[] = [
   { value: "", label: "All" },
@@ -117,6 +118,16 @@ export function Activity({
 
   return (
     <div className="px-5 py-6 sm:px-8 lg:px-0 lg:py-4">
+      {initialFilter && (
+        <button
+          type="button"
+          onClick={() => window.history.back()}
+          className="-ml-2 flex min-h-11 items-center gap-1 rounded-xl pr-2 font-medium text-brand hover:bg-sunk"
+        >
+          <ChevronLeft size={20} aria-hidden="true" />
+          Back
+        </button>
+      )}
       <h1 className="mb-5 text-3xl font-semibold">Activity</h1>
 
       <UnreadBankSms bankSms={bankSms} />

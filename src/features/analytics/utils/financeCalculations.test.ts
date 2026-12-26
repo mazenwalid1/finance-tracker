@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Transaction } from "../../../types";
 import {
   getCategorySpending,
+  getChartEnd,
   getComparison,
   getLastSixMonths,
   getMonthOptions,
@@ -58,6 +59,16 @@ describe("summaries", () => {
       "2026-02",
     ]);
     expect(series[5]).toEqual({ month: "2026-02", income: 1000, expenses: 400 });
+  });
+
+  it("keeps the chart still for every month it shows", () => {
+    const end = (month: string) => getChartEnd(month, "2026-12");
+    expect(["2026-07", "2026-10", "2026-12"].map(end)).toEqual(
+      Array(3).fill("2026-12"),
+    );
+    expect(["2026-01", "2026-06"].map(end)).toEqual(["2026-06", "2026-06"]);
+    expect(end("2025-12")).toBe("2025-12");
+    expect(end("2027-02")).toBe("2027-02");
   });
 });
 

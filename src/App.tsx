@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Nav } from "./components/Nav";
 import { StorageAlert } from "./components/StorageAlert";
 import { TransactionModal } from "./components/TransactionModal";
@@ -6,7 +6,6 @@ import { Toast } from "./components/Toast";
 import { useTransactions } from "./context/transactions-context";
 import { DemoNotice } from "./demo/DemoNotice";
 import { isDemo } from "./demo/isDemo";
-import { getMonthKey } from "./features/analytics/utils/financeCalculations";
 import { getSameShop } from "./features/bank-messages/suggestCategory";
 import { useBankSms } from "./features/bank-messages/useBankSms";
 import { Budgets } from "./features/budgets/Budgets";
@@ -16,9 +15,9 @@ import { usePeople } from "./features/people/people-context";
 import { useBudgets } from "./features/budgets/budgets-context";
 import { useAndroid } from "./hooks/useAndroid";
 import { useTopBar } from "./hooks/useTopBar";
-import { useView } from "./hooks/useView";
+import { useRoute } from "./hooks/useRoute";
 import type { Budget, Transaction } from "./types";
-import { Activity, type ActivityFilter } from "./views/Activity";
+import { Activity } from "./views/Activity";
 import { Home } from "./views/Home";
 import { SettingsView } from "./views/SettingsView";
 import { Trends } from "./views/Trends";
@@ -42,10 +41,7 @@ export default function App() {
   } = useTransactions();
   const { findByName } = usePeople();
   const { remove: removeBudget, restore: restoreBudgets } = useBudgets();
-  const view = useView();
   const hero = useRef<HTMLElement>(null);
-  const topBar = useTopBar(hero, view === "home");
-  const [month, setMonth] = useState(() => getMonthKey(new Date()));
   /** The dialog is closed, adding ("new"), or editing a transaction. */
   const [dialog, setDialog] = useState<Transaction | "new" | null>(null);
   const [budgetDialog, setBudgetDialog] = useState<Budget | "new" | null>(
@@ -55,25 +51,21 @@ export default function App() {
   const [personName, setPersonName] = useState<string | null>(null);
   const person = personName === null ? undefined : findByName(personName);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [filter, setFilter] = useState<ActivityFilter | null>(null);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    // A filter from Home only applies to the visit it started.
-    return () => {
-      if (view === "activity") setFilter(null);
-    };
-  }, [view]);
+  const closeDialog = dialog
+    ? () => setDialog(null)
+    : budgetDialog
+      ? () => setBudgetDialog(null)
+      : person
+        ? () => setPersonName(null)
+        : null;
+  const { key, view, month, filter, setMonth, openActivity } =
+    useRoute(closeDialog);
+  const topBar = useTopBar(hero, view === "home");
 
   useAndroid({
     darkTop: topBar !== "page",
-    onBack: dialog
-      ? () => setDialog(null)
-      : budgetDialog
-        ? () => setBudgetDialog(null)
-        : person
-          ? () => setPersonName(null)
-          : null,
+    onBack: closeDialog,
   });
 
   const closeToast = useCallback(() => setToast(null), []);
@@ -117,10 +109,12 @@ export default function App() {
     );
   };
 
-  const openCategory = (category: string) => {
-    setFilter({ category, dateFrom: `${month}-01`, dateTo: `${month}-31` });
-    location.hash = "activity";
-  };
+  const openCategory = (category: string) =>
+    openActivity({
+      category,
+      dateFrom: `${month}-01`,
+      dateTo: `${month}-31`,
+    });
 
   return (
     <>
@@ -159,6 +153,7 @@ export default function App() {
           )}
           {view === "activity" && (
             <Activity
+              key={key}
               initialFilter={filter}
               bankSms={bankSms}
               onEdit={setDialog}

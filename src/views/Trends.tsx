@@ -1,11 +1,14 @@
 import { ChevronLeft } from "lucide-react";
+import { MonthSelect } from "../components/MonthSelect";
 import { Section } from "../components/Section";
 import { useTransactions } from "../context/transactions-context";
 import { CategoryBars } from "../features/analytics/components/CategoryBars";
 import { SixMonths } from "../features/analytics/components/SixMonths";
 import {
   getCategorySpending,
+  getChartEnd,
   getLastSixMonths,
+  getMonthKey,
   getTotalBalance,
 } from "../features/analytics/utils/financeCalculations";
 import { usePeople } from "../features/people/people-context";
@@ -23,6 +26,8 @@ export function Trends({
   const { transactions } = useTransactions();
   const { isCounted } = usePeople();
   const counted = transactions.filter(isCounted);
+  const currentMonth = getMonthKey(new Date());
+  const chartEnd = getChartEnd(month, currentMonth);
 
   return (
     <div className="px-5 py-6 sm:px-8 lg:px-0 lg:py-4">
@@ -33,11 +38,18 @@ export function Trends({
         <ChevronLeft size={20} aria-hidden="true" />
         Home
       </a>
-      <h1 className="mb-6 text-3xl font-semibold">Trends</h1>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="text-3xl font-semibold">Trends</h1>
+        <MonthSelect month={month} onChange={onMonthChange} />
+      </div>
       <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2">
-        <Section title="Last six months">
+        <Section title={
+            chartEnd === currentMonth
+              ? "Last six months"
+              : `Six months to ${formatMonth(chartEnd)}`
+          }>
           <SixMonths
-            data={getLastSixMonths(counted, month)}
+            data={getLastSixMonths(counted, chartEnd)}
             month={month}
             onSelect={onMonthChange}
           />

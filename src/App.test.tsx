@@ -242,6 +242,83 @@ describe("App", () => {
     expect(screen.getByLabelText("Category")).toHaveValue("Rent");
   });
 
+  it("goes back one step at a time", async () => {
+    const user = userEvent.setup();
+    const today = toLocalIsoDate(new Date());
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify([
+        { ...rent, date: today },
+        { ...rent, id: "old", date: "2020-01-01" },
+      ]),
+    );
+    renderApp();
+    open("trends");
+    const month = () => screen.getByLabelText("Month");
+    const back = () => act(async () => {
+      history.back();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    await user.selectOptions(month(), "2020-01");
+    await user.click(screen.getByRole("button", { name: /^Rent.*100%/ }));
+    expect(await screen.findByText(/^1 of 2 shown/)).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Trends" })).toBeVisible();
+    expect(month()).toHaveValue("2020-01");
+
+    // Back closes an open dialog before anything else.
+    await user.click(screen.getByRole("button", { name: "Add transaction" }));
+    expect(screen.getByRole("dialog")).toBeVisible();
+    await back();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(month()).toHaveValue("2020-01");
+
+    await back();
+    expect(month()).toHaveValue(today.slice(0, 7));
+    expect(screen.getByRole("heading", { name: "Trends" })).toBeVisible();
+  });
+
+  it("can leave an empty month in Trends", async () => {
+    const user = userEvent.setup();
+    const today = toLocalIsoDate(new Date());
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify([{ ...rent, date: today }]),
+    );
+    renderApp();
+    open("trends");
+    const bars = () => screen.getAllByRole("button", { name: /: came in/ });
+    const names = bars().map((bar) => bar.getAttribute("aria-label"));
+
+    await user.click(bars()[0]);
+    expect(bars()[0]).toHaveAttribute("aria-pressed", "true");
+    expect(bars().map((bar) => bar.getAttribute("aria-label"))).toEqual(names);
+    await user.click(bars()[5]);
+    expect(screen.getByLabelText("Month")).toHaveValue(today.slice(0, 7));
+
+    // The figures follow Back too, not the month tapped last.
+    const chart = within(bars()[0].closest("section")!);
+    expect(chart.getByText("EGP 0.00")).toBeVisible();
+    await act(async () => {
+      history.back();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(bars()[0]).toHaveAttribute("aria-pressed", "true");
+    expect(chart.getAllByText("EGP 0.00")).toHaveLength(2);
+
+    // Six empty months still offer a way back.
+    const options = within(screen.getByLabelText("Month")).getAllByRole("option");
+    await user.selectOptions(screen.getByLabelText("Month"), options[12]);
+    expect(bars()).toHaveLength(6);
+    await user.selectOptions(
+      screen.getByLabelText("Month"),
+      today.slice(0, 7),
+    );
+    expect(bars().map((bar) => bar.getAttribute("aria-label"))).toEqual(names);
+  });
+
   it("remembers the chosen theme", async () => {
     const user = userEvent.setup();
     renderApp();
