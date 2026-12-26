@@ -22,7 +22,7 @@ made-up data. Nothing you enter there is saved.
 - Monthly budgets per category, with early warnings
 - A forecast of what you will spend this month
 - Bank transfers grouped by person each month, with the option to leave someone out of the totals
-- Add transactions by pasting Banque Misr or National Bank of Egypt (Al Ahly) messages, or automatically on Android
+- Add transactions by pasting Banque Misr, National Bank of Egypt (Al Ahly) or Arab Bank messages, or automatically on Android
 - CSV export, and JSON backup and restore
 - Light and dark themes
 

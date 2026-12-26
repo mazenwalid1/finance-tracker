@@ -10,6 +10,8 @@ export type BankTransaction = Omit<Transaction, "category" | "note"> & {
 export const TRANSFER_ID = "transfer-";
 /** The note when the bank hides the whole name. */
 export const HIDDEN_NAME = "Instant transfer";
+/** The note when the bank does not name the shop. */
+export const UNNAMED_SHOP = "Card purchase";
 
 export type ParseResult = {
   found: BankTransaction[];
@@ -21,14 +23,19 @@ export type ParseResult = {
 
 type Pattern = {
   type: Transaction["type"];
+  /** Without a day, the transaction gets the day the message was received. */
   regex: RegExp;
+  /** Used when the message names no shop or person. */
+  note?: string;
   /** Sent to or received from a person. */
   transfer?: boolean;
   /** Gives the id from the reference number, so a cancellation can find it. */
   byReference?: boolean;
 };
 
-const AMOUNT = String.raw`(?<amount>\d[\d,]*(?:\.\d+)?)`;
+const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
+const AMOUNT = `(?<amount>${NUMBER})`;
+const SLASH_DATE = String.raw`(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{4})`;
 
 // Whitespace is loose because copied messages can wrap.
 const PATTERNS: Pattern[] = [
@@ -82,14 +89,84 @@ const PATTERNS: Pattern[] = [
       "gs",
     ),
   },
+  // Arab Bank
+  {
+    type: "expense",
+    regex: new RegExp(
+      // The shop must not run on into the next message.
+      String.raw`(?:A\s+)?Trx\s+using\s+Card\s+\S+\s+from\s+(?<party>(?:(?!\sfor\s+[A-Z]{3}\s).)+?)\s+for\s+EGP\s*${AMOUNT}\s+on\s+(?<day>\d{1,2})-(?<month>[A-Z]+)-(?<year>\d{4})(?:\s+at\s+[\d:]+(?:\s+GMT\s*[+-]?\d+)?)?(?:\.?\s*Available\s+balance\s+is\s+EGP\s*-?${NUMBER})?`,
+      "gis",
+    ),
+  },
+  {
+    type: "income",
+    regex: new RegExp(
+      String.raw`تم\s+عكس\s+حركة\s+بمبلغ\s+${AMOUNT}\s*جنيه\s+مصري\s+من\s+(?<party>.+?)\s+بتاريخ\s+(?<day>\d{1,2})-(?<month>\p{L}+)-(?<year>\d{4})\s+لبطاقتك\s+#?\s*\S+(?:\s+الرصيد\s+المتوفر\s+-?${NUMBER}\s*جنيه)?`,
+      "gsu",
+    ),
+  },
+  {
+    type: "expense",
+    note: "ATM withdrawal",
+    regex: new RegExp(
+      String.raw`${AMOUNT}\s+سحب\s+صراف\s+من\s+حسابكم\s+\S+(?:\s*\.\s*الرصيد\s+-?${NUMBER})?`,
+      "gs",
+    ),
+  },
+  {
+    type: "income",
+    note: "ATM withdrawal cancelled",
+    regex: new RegExp(
+      String.raw`EGP\s*${AMOUNT}\s+قيد\s+لحساب\s+\S+\s+[إا]لغاء\s+سحب\s+صراف`,
+      "gs",
+    ),
+  },
+  {
+    type: "expense",
+    note: UNNAMED_SHOP,
+    regex: new RegExp(
+      String.raw`شراء\s+بمبلغ\s+EGP\s*${AMOUNT}\s+من\s+حساب\s+\S+(?:\s*\.\s*الرصيد\s+المتوفر\s+-?${NUMBER})?`,
+      "gs",
+    ),
+  },
+  {
+    type: "income",
+    note: "Salary",
+    regex: new RegExp(
+      String.raw`قيد\s+راتب\s+بمبلغ\s+EGP\s*${AMOUNT}\s+لحساب\s+\S+\s+بتاريخ\s+${SLASH_DATE}`,
+      "gs",
+    ),
+  },
+  {
+    type: "income",
+    transfer: true,
+    regex: new RegExp(
+      String.raw`تم\s+[إا]ضافة\s+تحويل\s+لحظي\s+بمبلغ\s+${AMOUNT}\s+[إا]ل[ىي]\s+حسابك\s+\S+\s+من\s+(?<party>.+?)\s+في\s+${SLASH_DATE}(?:\s+[\d:]+)?\s+رقم\s+مرجعي\s*\d+`,
+      "gs",
+    ),
+  },
+  {
+    type: "expense",
+    transfer: true,
+    byReference: true,
+    regex: new RegExp(
+      String.raw`تم\s+تنفيذ\s+تحويل\s+لحظي\s+بمبلغ\s+EGP\s*${AMOUNT}\s+بتاريخ\s+${SLASH_DATE}(?:\s+[\d:]+)?\s*\.?\s*من\s+حسابك\s+\S+\s+[إا]ل[ىي]\s+(?<party>.+?)\s*\.?\s*رقم\s+مرجعي\s*(?<reference>\d+)(?:\s*\.?\s*الرصيد\s+المتوفر\s+EGP\s*-?${NUMBER})?`,
+      "gs",
+    ),
+  },
 ];
+
+/** Card statements: what is owed was already counted when it was spent. */
+const STATEMENT =
+  /تم\s+[إا]صدار\s+كشف\s+حساب\s+البطاقة.+?الحد\s+ال[أا]دن[ىي]\s+للسداد\s+[\d,.]+\s*\S+\s+\S+/gs;
 
 const CANCELLED =
   /تم\s+[إا]لغاء\s+تحويل\s+مبلغ\s+من\s+حساب\s+رقم\s+\S+\s+بمبلغ\s+[\d,.]+\s*(?:جم|جنيه)\s+رقم\s+مرجعي\s+(\d+)/g;
 
 const MONEY =
   /(?:\b(?:EGP|USD|EUR|GBP|SAR|AED)\b|جم|جنيه)\s*\d|\d\s*(?:\b(?:EGP|USD|EUR|GBP|SAR|AED)\b|(?:EGP|USD|EUR|GBP|SAR|AED)\b|جم|جنيه)|debited|credited/i;
-export const ONE_TIME_CODE = /\bOTP\b|الكود/i;
+export const ONE_TIME_CODE =
+  /\bOTP\b|one[- ]time|pass(?:word|code)|verification code|الكود|رمز|كلمة (?:ال)?(?:سر|مرور)/i;
 
 /** Turns Arabic digits into 0-9 and drops invisible direction marks. */
 const normalize = (text: string) =>
@@ -134,6 +211,31 @@ export const cleanParty = (party: string) => {
     : HIDDEN_NAME;
 };
 
+const MONTHS = [
+  ["jan", "يناير"],
+  ["feb", "فبراير"],
+  ["mar", "مارس"],
+  ["apr", "ابريل"],
+  ["may", "مايو"],
+  ["jun", "يونيو", "يونيه"],
+  ["jul", "يوليو", "يوليه"],
+  ["aug", "اغسطس"],
+  ["sep", "سبتمبر"],
+  ["oct", "اكتوبر"],
+  ["nov", "نوفمبر"],
+  ["dec", "ديسمبر"],
+];
+
+/** "12", "Dec" and "ديسمبر" become "12". Other words become "0". */
+const toMonthNumber = (month: string) => {
+  if (/^\d+$/.test(month)) return month;
+  const name = month.toLowerCase().replace(/[أإ]/g, "ا");
+  const index = MONTHS.findIndex((names) =>
+    names.some((item) => name.startsWith(item)),
+  );
+  return String(index + 1);
+};
+
 const toIsoDate = (year: string, month: string, day: string) => {
   const iso = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   const date = new Date(`${iso}T00:00:00Z`);
@@ -158,7 +260,7 @@ const findYear = (month: string, day: string, received: Date) => {
 
 /**
  * Reads any number of messages. Everything stays on the device.
- * `received` gives the year when a message has only a day and a month.
+ * `received` gives the year or the whole date when a message leaves it out.
  */
 export function parseBankMessages(
   input: string,
@@ -167,14 +269,17 @@ export function parseBankMessages(
   let rest = normalize(input);
   const found = new Map<string, BankTransaction>();
 
-  PATTERNS.forEach(({ type, regex, transfer, byReference }) => {
+  PATTERNS.forEach(({ type, regex, note, transfer, byReference }) => {
     rest = rest.replace(regex, (message: string, ...args: unknown[]) => {
       const groups = args.at(-1) as Record<string, string>;
       const amount = Number(groups.amount.replaceAll(",", ""));
-      const { year, month, day } = groups;
-      const date = year
-        ? toIsoDate(year.length === 2 ? `20${year}` : year, month, day)
-        : findYear(month, day, received);
+      const { year, day } = groups;
+      const month = day && toMonthNumber(groups.month);
+      const date = !day
+        ? toLocalIsoDate(received)
+        : year
+          ? toIsoDate(year.length === 2 ? `20${year}` : year, month, day)
+          : findYear(month, day, received);
       // Leave it in the text so it is reported as unread.
       if (!date || !(amount > 0)) return message;
 
@@ -186,7 +291,7 @@ export function parseBankMessages(
         type,
         amount,
         date,
-        note: cleanParty(groups.party),
+        note: note ?? cleanParty(groups.party),
         ...(transfer && { party: groups.party.replace(/\s+/g, " ").trim() }),
       });
       return "";
@@ -194,7 +299,7 @@ export function parseBankMessages(
   });
 
   const cancelled: string[] = [];
-  rest = rest.replace(CANCELLED, (_message, reference: string) => {
+  rest = rest.replace(STATEMENT, "").replace(CANCELLED, (_message, reference: string) => {
     const id = createTransferId(reference);
     cancelled.push(id);
     found.delete(id);
