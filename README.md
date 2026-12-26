@@ -8,7 +8,8 @@ Settings to save them to a file or move them to another device.
 
 - Add, edit, delete (with undo), search and filter income and expenses
 - Monthly summaries, charts and insights
-- Monthly budgets per category
+- Monthly budgets per category, with early warnings
+- A forecast of what you will spend this month
 - Bank transfers grouped by person each month, with the option to leave someone out of the totals
 - Add transactions by pasting Banque Misr or National Bank of Egypt (Al Ahly) messages, or automatically on Android
 - CSV export, and JSON backup and restore
