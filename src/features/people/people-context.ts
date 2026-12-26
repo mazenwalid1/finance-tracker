@@ -16,6 +16,8 @@ export type PeopleContextValue = {
   join: (person: ResolvedPerson, other: ResolvedPerson) => void;
   /** Makes one of the person's names a person of its own. */
   split: (person: ResolvedPerson, name: string) => void;
+  /** Forgets every choice. */
+  clear: () => void;
   /** Adds saved people whose names are not saved yet. */
   restore: (people: Person[]) => void;
   storageError: string | null;

@@ -282,6 +282,46 @@ describe("App", () => {
     expect(saved()[2].bank).toBe("Al Ahly");
   });
 
+  it("deletes everything and can undo it", async () => {
+    const user = userEvent.setup();
+    const data = {
+      transactions: [
+        { ...rent, note: "First" },
+        { ...rent, id: "b", party: "SAMPLE NAME" },
+      ],
+      budgets: [{ category: "Rent", amount: 1000 }],
+      people: [{ id: "p", names: ["SAMPLE NAME"], excluded: true }],
+    };
+    const stored = () =>
+      Object.fromEntries(
+        Object.keys(data).map((key) => [
+          key,
+          JSON.parse(localStorage.getItem(key)!),
+        ]),
+      );
+    Object.entries(data).forEach(([key, value]) =>
+      localStorage.setItem(key, JSON.stringify(value)),
+    );
+    renderApp();
+    open("settings");
+    const button = () => screen.getByRole("button", { name: "Delete all data" });
+
+    await user.click(button());
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "2 transactions1 budgetyour choices for people",
+    );
+    await user.click(screen.getByRole("button", { name: "Keep my data" }));
+    expect(stored()).toEqual(data);
+
+    await user.click(button());
+    await user.click(screen.getByRole("button", { name: "Delete everything" }));
+    expect(stored()).toEqual({ transactions: [], budgets: [], people: [] });
+    expect(button()).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(stored()).toEqual(data);
+  });
+
   it("goes back one step at a time", async () => {
     const user = userEvent.setup();
     const today = toLocalIsoDate(new Date());

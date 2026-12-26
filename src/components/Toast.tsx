@@ -6,18 +6,22 @@ const VISIBLE_MS = 10_000;
 export function Toast({
   message,
   action,
+  stays = false,
   onAction,
   onClose,
 }: {
   message: string;
   action: string;
+  /** Waits for an answer instead of closing by itself. */
+  stays?: boolean;
   onAction: () => void;
   onClose: () => void;
 }) {
   useEffect(() => {
+    if (stays) return;
     const timer = window.setTimeout(onClose, VISIBLE_MS);
     return () => window.clearTimeout(timer);
-  }, [onClose]);
+  }, [onClose, stays]);
 
   return (
     <div

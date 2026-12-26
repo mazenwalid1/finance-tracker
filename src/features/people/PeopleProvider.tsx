@@ -77,6 +77,7 @@ export function PeopleProvider({ children }: { children: ReactNode }) {
             excluded: person.excluded,
           });
         },
+        clear: () => setSaved(NO_PEOPLE),
         restore: (incoming) =>
           setSaved((prev) => [...prev, ...getMissingPeople(prev, incoming)]),
         storageError,

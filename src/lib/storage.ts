@@ -50,6 +50,15 @@ export function openDemoStorage(items: Record<string, string>) {
   };
 }
 
+/**
+ * Deletes the copy left from before the database existed. Browsers still use
+ * that storage, so nothing happens there.
+ */
+export function deleteOldCopy() {
+  if (!Capacitor.isNativePlatform()) return;
+  OLD_KEYS.forEach((key) => localStorage.removeItem(key));
+}
+
 /** Must finish before the app reads any data. */
 export async function openStorage() {
   if (!Capacitor.isNativePlatform()) return;

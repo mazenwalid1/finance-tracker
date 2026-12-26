@@ -217,6 +217,23 @@ describe("bank messages in the app", () => {
     );
   });
 
+  it("adds nothing after everything is deleted, until that is undone", async () => {
+    await turnOn();
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Delete all data" }));
+    await user.click(screen.getByRole("button", { name: "Delete everything" }));
+    expect(saved()).toEqual([]);
+    phone.inbox.push(purchase("75.00", now.getTime() + 1));
+    await act(async () => phone.resume());
+    expect(saved()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(saved()).toHaveLength(1);
+    await act(async () => phone.resume());
+    await waitFor(() => expect(saved()).toHaveLength(2));
+  });
+
   it("shows the app version in Settings", async () => {
     await turnOn();
     expect(await screen.findByText(/You have version 1\.0\.42/)).toBeVisible();
