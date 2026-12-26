@@ -4,6 +4,7 @@ import { StorageAlert } from "./components/StorageAlert";
 import { TransactionModal } from "./components/TransactionModal";
 import { Toast } from "./components/Toast";
 import { useTransactions } from "./context/transactions-context";
+import { DeleteAllSheet } from "./components/DeleteAllSheet";
 import { DemoNotice } from "./demo/DemoNotice";
 import { isDemo } from "./demo/isDemo";
 import { getMonthEnd } from "./features/analytics/utils/financeCalculations";
@@ -17,6 +18,7 @@ import { useBudgets } from "./features/budgets/budgets-context";
 import { useAndroid } from "./hooks/useAndroid";
 import { useTopBar } from "./hooks/useTopBar";
 import { useRoute } from "./hooks/useRoute";
+import { deleteOldCopy } from "./lib/storage";
 import type { Budget, Transaction } from "./types";
 import { Activity } from "./views/Activity";
 import { Home } from "./views/Home";
@@ -27,6 +29,7 @@ type ToastState = {
   id: string;
   message: string;
   action: string;
+  stays?: boolean;
   onAction: () => void;
 };
 
@@ -35,13 +38,24 @@ export default function App() {
     transactions,
     update,
     remove,
+    clear,
     restore,
     storageError,
     canResetStorage,
     clearUnreadableStorage,
   } = useTransactions();
-  const { findByName } = usePeople();
-  const { remove: removeBudget, restore: restoreBudgets } = useBudgets();
+  const {
+    findByName,
+    saved: people,
+    clear: clearPeople,
+    restore: restorePeople,
+  } = usePeople();
+  const {
+    budgets,
+    remove: removeBudget,
+    clear: clearBudgets,
+    restore: restoreBudgets,
+  } = useBudgets();
   const hero = useRef<HTMLElement>(null);
   /** The dialog is closed, adding ("new"), or editing a transaction. */
   const [dialog, setDialog] = useState<Transaction | "new" | null>(null);
@@ -51,6 +65,7 @@ export default function App() {
   /** One of the names of the open person. Their id can change. */
   const [personName, setPersonName] = useState<string | null>(null);
   const person = personName === null ? undefined : findByName(personName);
+  const [deletingAll, setDeletingAll] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const closeDialog = dialog
@@ -59,7 +74,9 @@ export default function App() {
       ? () => setBudgetDialog(null)
       : person
         ? () => setPersonName(null)
-        : null;
+        : deletingAll
+          ? () => setDeletingAll(false)
+          : null;
   const { key, view, month, filter, setMonth, openActivity } =
     useRoute(closeDialog);
   const topBar = useTopBar(hero, view === "home");
@@ -70,11 +87,17 @@ export default function App() {
   });
 
   const closeToast = useCallback(() => setToast(null), []);
-  const showToast = (message: string, action: string, onAction: () => void) =>
+  const showToast = (
+    message: string,
+    action: string,
+    onAction: () => void,
+    stays = false,
+  ) =>
     setToast({
       id: crypto.randomUUID(),
       message,
       action,
+      stays,
       onAction: () => {
         setToast(null);
         onAction();
@@ -93,6 +116,26 @@ export default function App() {
       restore(removed);
     });
   });
+
+  const deleteAll = () => {
+    const undoBankSms = bankSms.reset();
+    clear();
+    clearBudgets();
+    clearPeople();
+    deleteOldCopy();
+    setDeletingAll(false);
+    showToast(
+      "Deleted all data",
+      "Undo",
+      () => {
+        restore(transactions);
+        restoreBudgets(budgets);
+        restorePeople(people);
+        undoBankSms();
+      },
+      true,
+    );
+  };
 
   const offerSameShop = (before: Transaction, { category }: Transaction) => {
     if (before.category === category) return;
@@ -177,7 +220,12 @@ export default function App() {
               onCategory={(category) => openMonth(category)}
             />
           )}
-          {view === "settings" && <SettingsView bankSms={bankSms} />}
+          {view === "settings" && (
+            <SettingsView
+              bankSms={bankSms}
+              onDeleteAll={() => setDeletingAll(true)}
+            />
+          )}
         </div>
       </main>
 
@@ -220,11 +268,19 @@ export default function App() {
           onClose={() => setDialog(null)}
         />
       )}
+      {deletingAll && (
+        <DeleteAllSheet
+          bankSmsOn={bankSms.on}
+          onDelete={deleteAll}
+          onClose={() => setDeletingAll(false)}
+        />
+      )}
       {toast && (
         <Toast
           key={toast.id}
           message={toast.message}
           action={toast.action}
+          stays={toast.stays}
           onAction={toast.onAction}
           onClose={closeToast}
         />

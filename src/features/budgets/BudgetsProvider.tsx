@@ -24,6 +24,7 @@ export function BudgetsProvider({ children }: { children: ReactNode }) {
           setBudgets((prev) =>
             prev.filter((item) => item.category !== category),
           ),
+        clear: () => setBudgets(NO_BUDGETS),
         restore: (incoming) =>
           setBudgets((prev) => [...prev, ...getMissingBudgets(prev, incoming)]),
         storageError,

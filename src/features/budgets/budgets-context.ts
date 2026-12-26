@@ -6,6 +6,7 @@ export type BudgetsContextValue = {
   /** Adds a budget, or replaces the one for the same category. */
   save: (budget: Budget) => void;
   remove: (category: string) => void;
+  clear: () => void;
   /** Adds budgets for categories that have none yet. */
   restore: (budgets: Budget[]) => void;
   storageError: string | null;

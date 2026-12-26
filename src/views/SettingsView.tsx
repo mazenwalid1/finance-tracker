@@ -4,9 +4,24 @@ import { Section } from "../components/Section";
 import { ThemeSelect } from "../components/ThemeSelect";
 import { BankMessages } from "../features/bank-messages/BankMessages";
 import { BankSmsSettings } from "../features/bank-messages/BankSmsSettings";
+import { useTransactions } from "../context/transactions-context";
+import { useBudgets } from "../features/budgets/budgets-context";
+import { usePeople } from "../features/people/people-context";
 import type { BankSms } from "../features/bank-messages/useBankSms";
 
-export function SettingsView({ bankSms }: { bankSms: BankSms }) {
+export function SettingsView({
+  bankSms,
+  onDeleteAll,
+}: {
+  bankSms: BankSms;
+  onDeleteAll: () => void;
+}) {
+  const { transactions } = useTransactions();
+  const { budgets } = useBudgets();
+  const { saved: people } = usePeople();
+  const empty =
+    transactions.length + budgets.length + people.length === 0 && !bankSms.on;
+
   return (
     <div className="max-w-2xl space-y-10 px-5 py-6 sm:px-8 lg:px-0 lg:py-4">
       <h1 className="mb-6 text-3xl font-semibold">Settings</h1>
@@ -26,6 +41,21 @@ export function SettingsView({ bankSms }: { bankSms: BankSms }) {
       </Section>
       <Section title="Backup">
         <DataBackup />
+      </Section>
+      <Section title="Delete all data">
+        <p className="text-muted">
+          {empty
+            ? "There is nothing to delete."
+            : "Start again with an empty app. Backup files you saved are kept."}
+        </p>
+        <button
+          type="button"
+          onClick={onDeleteAll}
+          disabled={empty}
+          className="btn btn-quiet mt-4 text-danger!"
+        >
+          Delete all data
+        </button>
       </Section>
       {bankSms.available && (
         <Section title="App version">

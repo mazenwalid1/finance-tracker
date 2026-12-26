@@ -6,6 +6,7 @@ export type TransactionsContextValue = {
   add: (transaction: Omit<Transaction, "id">) => void;
   update: (...transactions: Transaction[]) => void;
   remove: (...ids: string[]) => void;
+  clear: () => void;
   /** Adds transactions whose id is not already saved. */
   restore: (transactions: Transaction[]) => void;
   storageError: string | null;

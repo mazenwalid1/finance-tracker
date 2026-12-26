@@ -47,6 +47,7 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
         add,
         update,
         remove,
+        clear: () => setTransactions(NO_TRANSACTIONS),
         restore,
         storageError,
         canResetStorage,

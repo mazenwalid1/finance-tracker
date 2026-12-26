@@ -51,6 +51,8 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
   );
   const [problem, setProblem] = useState<"permission" | "read" | null>(null);
   const busy = useRef(false);
+  /** Goes up on a reset, so a check that is still running adds nothing. */
+  const resets = useRef(0);
   /** Where to start once SMS is allowed in the phone's settings. */
   const waitingSince = useRef<number | null>(null);
   /** How many had no bank after the last look. */
@@ -58,6 +60,7 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
 
   /** Older versions did not save the bank, or its spelling of a name. */
   const addMissingDetails = async () => {
+    const startedAt = resets.current;
     const missing = latest.current.transactions.filter(
       (item) => isFromMessage(item) && item.bank === undefined,
     );
@@ -66,6 +69,7 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
     const { messages } = await BankSmsPlugin.getMessages({
       since: new Date(`${first}T00:00:00`).getTime() - DAY_MS,
     });
+    if (resets.current !== startedAt) return;
     const completed = readMissingDetails(
       messages,
       latest.current.transactions,
@@ -81,6 +85,7 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
     // Without working storage, checked messages would be lost.
     if (!available || !on || busy.current || storageError) return;
     busy.current = true;
+    const startedAt = resets.current;
     try {
       const { sms } = await BankSmsPlugin.checkPermissions();
       if (sms !== "granted") {
@@ -89,6 +94,7 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
       }
       await addMissingDetails();
       const { messages: received } = await BankSmsPlugin.getMessages({ since });
+      if (resets.current !== startedAt) return;
       // An app update may be able to read messages that waited until now.
       const messages = [...unread, ...received];
       setProblem(null);
@@ -181,6 +187,15 @@ export function useBankSms(onChange: (change: BankSmsChange) => void) {
     turnOff: () => {
       setProblem(null);
       setSettings((prev) => ({ ...prev, on: false, unread: [] }));
+    },
+    /** Turns it off and forgets everything. Returns a way to undo that. */
+    reset: () => {
+      resets.current++;
+      waitingSince.current = null;
+      incomplete.current = 0;
+      setProblem(null);
+      setSettings(OFF);
+      return () => setSettings(settings);
     },
     dismiss: (sms: Sms) =>
       setSettings((prev) => ({
