@@ -26,7 +26,7 @@ export function Nav({ view, onAdd }: { view: View; onAdd: () => void }) {
       className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page pb-[env(safe-area-inset-bottom)] lg:inset-y-0 lg:right-auto lg:w-56 lg:border-t-0 lg:border-r lg:p-4"
     >
       <p className="mb-6 hidden items-center gap-2.5 px-2 pt-2 font-semibold lg:flex">
-        <img src="/favicon.svg" alt="" className="size-8" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-8" />
         Finance Tracker
       </p>
       <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center lg:flex lg:h-auto lg:max-w-none lg:flex-col lg:items-stretch lg:gap-1">

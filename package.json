@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:demo": "tsc -b && vite build --mode demo --base /finance-tracker/ --outDir dist-demo",
     "lint": "eslint .",
     "preview": "vite preview",
     "android": "npm run build && cap sync android && cap open android",

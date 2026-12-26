@@ -4,6 +4,8 @@ import { StorageAlert } from "./components/StorageAlert";
 import { TransactionModal } from "./components/TransactionModal";
 import { Toast } from "./components/Toast";
 import { useTransactions } from "./context/transactions-context";
+import { DemoNotice } from "./demo/DemoNotice";
+import { isDemo } from "./demo/isDemo";
 import { getMonthKey } from "./features/analytics/utils/financeCalculations";
 import { getSameShop } from "./features/bank-messages/suggestCategory";
 import { useBankSms } from "./features/bank-messages/useBankSms";
@@ -133,6 +135,7 @@ export default function App() {
         className={`mx-auto min-h-screen pb-28 lg:ml-56 lg:px-10 lg:pt-8 lg:pb-12 ${view === "home" ? "" : "max-w-5xl pt-[env(safe-area-inset-top)] lg:max-w-none"}`}
       >
         <div className="lg:mx-auto lg:max-w-5xl">
+          {isDemo && <DemoNotice />}
           {storageError && (
             <div className="p-4 lg:px-0">
               <StorageAlert

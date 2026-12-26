@@ -40,6 +40,16 @@ export const storage: Store = {
   removeItem: (key) => (store ?? localStorage).removeItem(key),
 };
 
+/** Keeps everything in memory, so each visit starts with `items`. */
+export function openDemoStorage(items: Record<string, string>) {
+  const values = new Map(Object.entries(items));
+  store = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => void values.set(key, value),
+    removeItem: (key) => void values.delete(key),
+  };
+}
+
 /** Must finish before the app reads any data. */
 export async function openStorage() {
   if (!Capacitor.isNativePlatform()) return;

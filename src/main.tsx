@@ -5,9 +5,15 @@ import App from "./App.tsx";
 import { BudgetsProvider } from "./features/budgets/BudgetsProvider";
 import { PeopleProvider } from "./features/people/PeopleProvider";
 import { TransactionsProvider } from "./context/TransactionsContext";
-import { openStorage } from "./lib/storage";
+import { getDemoItems } from "./demo/demoData";
+import { isDemo } from "./demo/isDemo";
+import { openDemoStorage, openStorage } from "./lib/storage";
 
-await openStorage();
+if (isDemo) {
+  openDemoStorage(getDemoItems(new Date()));
+} else {
+  await openStorage();
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

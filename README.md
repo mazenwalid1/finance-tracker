@@ -4,6 +4,17 @@ A small React and TypeScript app for tracking income and expenses, in the
 browser or as an Android app. Transactions stay on the device. Use **Backup** in
 Settings to save them to a file or move them to another device.
 
+[**Try the live demo**](https://mazenwalid1.github.io/finance-tracker/) with
+made-up data. Nothing you enter there is saved.
+
+<p>
+  <img src="docs/screenshots/home.png" width="32%" alt="Home: what is left this month, a spending forecast and budgets" />
+  <img src="docs/screenshots/messages.png" width="32%" alt="Two bank messages turned into transactions with suggested categories" />
+  <img src="docs/screenshots/trends.png" width="32%" alt="Trends: income and spending over six months" />
+</p>
+
+<img src="docs/screenshots/desktop.png" alt="Home on a wide screen in the dark theme" />
+
 ## Features
 
 - Add, edit, delete (with undo), search and filter income and expenses
@@ -55,6 +66,7 @@ key kept in GitHub's encrypted secrets.
 
 - `npm run dev` - start the Vite development server
 - `npm run build` - type-check and create a production build
+- `npm run build:demo` - build the web demo, which GitHub publishes on each merge to `main`
 - `npm run android` - build the app and open it in Android Studio
 - `npm run lint` - run ESLint
 - `npm test` - run the test suite once
