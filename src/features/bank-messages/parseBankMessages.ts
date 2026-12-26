@@ -36,7 +36,8 @@ type Pattern = {
 
 const NUMBER = String.raw`\d[\d,]*(?:\.\d+)?`;
 const AMOUNT = `(?<amount>${NUMBER})`;
-const SLASH_DATE = String.raw`(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{4})`;
+const SLASH_DATE = String.raw`(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{4}|\d{2})(?!\d)`;
+const DASH_DATE = SLASH_DATE.replaceAll("/", "-");
 
 // Whitespace is loose because copied messages can wrap.
 const PATTERNS: Pattern[] = [
@@ -169,11 +170,91 @@ const PATTERNS: Pattern[] = [
       "gs",
     ),
   },
+  // CIB. Its sent transfers do not say who they went to.
+  {
+    bank: "CIB",
+    type: "expense",
+    regex: new RegExp(
+      String.raw`تم\s+خصم\s+مبلغ\s+EGP\s*${AMOUNT}\s+من\s+بطاقة\s+[^\d*]+?\s+المنتهية\s+بـ?\s*\S+\s+عند\s+(?<party>.+?)\s+في\s+${SLASH_DATE}(?:\s+[\d:]+)?(?:\s*[.،,]?\s*الرصيد\s+المتاح\s+(?:EGP\s*)?-?${NUMBER}(?:\s*EGP)?)?`,
+      "gs",
+    ),
+  },
+  {
+    bank: "CIB",
+    type: "expense",
+    note: "ATM withdrawal",
+    regex: new RegExp(
+      String.raw`تم\s+سحب\s+مبلغ\s+EGP\s*${AMOUNT}\s+من\s+بطاقة\s+[^\d*]+?\s+المنتهية\s+بـ?\s*\S+\s+من\s+.+?\s+في\s+${SLASH_DATE}(?:\s+[\d:]+)?(?:\s*[.،,]?\s*الرصيد\s+المتاح\s+(?:EGP\s*)?-?${NUMBER}(?:\s*EGP)?)?`,
+      "gs",
+    ),
+  },
+  {
+    bank: "CIB",
+    type: "income",
+    regex: new RegExp(
+      String.raw`تم\s+[إا]ضافة\s+المعاملة\s+من\s+(?<party>(?:(?!\sبقيمة\s).)+?)\s+بقيمة\s+${AMOUNT}\s*EGP\s+[إا]ل[ىي]\s+بطاقتك\s+المنتهية\s+بـ?\s*\S+(?:\s*[.،,]?\s*الرصيد\s+المتاح\s+(?:EGP\s*)?-?${NUMBER}(?:\s*EGP)?)?`,
+      "gs",
+    ),
+  },
+  {
+    bank: "CIB",
+    type: "income",
+    regex: new RegExp(
+      String.raw`تم\s+[إا]ضافة\s+المعاملة\s+الخاصة\s+بـ?\s*(?<party>(?:(?!\sعلى\s+بطاقتكم).)+?)\s+على\s+بطاقتكم\s+المنتهية\s+بـ?\s*\S+\s+بقيمة\s+EGP\s*${AMOUNT}\s+بتاريخ\s+${DASH_DATE}`,
+      "gs",
+    ),
+  },
+  {
+    bank: "CIB",
+    type: "expense",
+    note: HIDDEN_NAME,
+    transfer: true,
+    byReference: true,
+    regex: new RegExp(
+      String.raw`تم\s+تنفيذ\s+تحويل\s+لحظي\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+من\s+حسابك\s+المنتهي\s+بـ?\s*\S+\s+برقم\s+مرجعي\s+(?<reference>\w+)\s+بتاريخ\s+${DASH_DATE}`,
+      "gs",
+    ),
+  },
+  {
+    bank: "CIB",
+    type: "income",
+    transfer: true,
+    regex: new RegExp(
+      String.raw`تم\s+تنفيذ\s+تحويل\s+لحظي\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+[إا]ل[ىي]\s+حسابك\s+المنتهي\s+بـ?\s*\S+\s+من\s+(?<party>.+?)\s+برقم\s+مرجعي\s+\w+\s+بتاريخ\s+${DASH_DATE}`,
+      "gs",
+    ),
+  },
+  {
+    bank: "CIB",
+    type: "expense",
+    transfer: true,
+    byReference: true,
+    regex: new RegExp(
+      String.raw`تم\s+خصم\s+مبلغ\s+EGP\s*${AMOUNT}\s+من\s+حساب\s+\S+\s+عبر\s+شبكة\s+المدفوعات\s+اللحظية\s+\(IPN\)\s+من\s+.+?\s+بتاريخ\s+${DASH_DATE}(?:\s+[\d:]+)?\s+[إا]ل[ىي]\s+(?<party>.+?)\s+برقم\s+مرجعي\s+(?<reference>\w+)`,
+      "gs",
+    ),
+  },
+  {
+    bank: "CIB",
+    type: "income",
+    transfer: true,
+    regex: new RegExp(
+      String.raw`تم\s+تحويل\s+مبلغ\s+EGP\s*${AMOUNT}\s+على\s+حسابكم\s+لدينا\s+من\s+(?<party>[^\n]+?)\s*\.?\s*(?:\n|$)`,
+      "g",
+    ),
+  },
 ];
 
-/** Card statements: what is owed was already counted when it was spent. */
-const STATEMENT =
-  /تم\s+[إا]صدار\s+كشف\s+حساب\s+البطاقة.+?الحد\s+ال[أا]دن[ىي]\s+للسداد\s+[\d,.]+\s*\S+\s+\S+/gs;
+/** Money that did not move. */
+const IGNORED = [
+  // Declined purchases.
+  /تم\s+رفض\s+المعاملة\s+على\s+بطاقتك(?:(?!الرصيد).)+(?:الرصيد\s*\.?\s*)+المتاح\s+[\d,.]+\s*EGP/gs,
+  // Card statements: what is owed was already counted when it was spent.
+  /تم\s+[إا]صدار\s+كشف\s+حساب\s+البطاقة.+?الحد\s+ال[أا]دن[ىي]\s+للسداد\s+[\d,.]+\s*\S+\s+\S+/gs,
+];
+/** Small print that only offers have. */
+const OFFER = /تطبق الشروط/;
+const ARABIC_MARKS = /[\u064b-\u0652]/g;
 
 const CANCELLED =
   /تم\s+[إا]لغاء\s+تحويل\s+مبلغ\s+من\s+حساب\s+رقم\s+\S+\s+بمبلغ\s+[\d,.]+\s*(?:جم|جنيه)\s+رقم\s+مرجعي\s+(\d+)/g;
@@ -312,14 +393,18 @@ export function parseBankMessages(
         date,
         note: note ?? cleanParty(groups.party),
         bank,
-        ...(transfer && { party: groups.party.replace(/\s+/g, " ").trim() }),
+        ...(transfer &&
+          groups.party && { party: groups.party.replace(/\s+/g, " ").trim() }),
       });
       return "";
     });
   });
 
   const cancelled: string[] = [];
-  rest = rest.replace(STATEMENT, "").replace(CANCELLED, (_message, reference: string) => {
+  IGNORED.forEach((regex) => {
+    rest = rest.replace(regex, "");
+  });
+  rest = rest.replace(CANCELLED, (_message, reference: string) => {
     const id = createTransferId(reference);
     cancelled.push(id);
     found.delete(id);
@@ -332,6 +417,10 @@ export function parseBankMessages(
     unread: rest
       .split("\n")
       .map((line) => line.trim())
-      .filter((line) => MONEY.test(line) && !ONE_TIME_CODE.test(line)),
+      .filter((line) => 
+          MONEY.test(line) &&
+          !ONE_TIME_CODE.test(line) &&
+          !OFFER.test(line.replace(ARABIC_MARKS, "")),
+      ),
   };
 }

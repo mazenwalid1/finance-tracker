@@ -257,6 +257,71 @@ describe("Arab Bank messages", () => {
   });
 });
 
+describe("CIB messages", () => {
+  const day = new Date(2026, 11, 20, 23, 30);
+  const bought =
+    "تم خصم مبلغ  EGP 1,120.50 من بطاقة الخصم المباشر المنتهية بـ **0000 عند SAMPLE CAFE AND BAKERY في 09/12/26 22:05 ، الرصيد المتاح 9000.10 EGP";
+  const atm =
+    "تم سحب مبلغ  EGP 2000.00  من بطاقة الخصم المباشر المنتهية بـ **0000 من SAMPLE BRANCH 00O في 08/12/26 12:00 ، الرصيد المتاح EGP 7000.10";
+  const refund =
+    "تم اضافة المعاملة من Uber بقيمة 45.50 EGP إلى بطاقتك المنتهية بـ **0000 . الرصيد المتاح EGP 7045.60";
+  const shopRefund =
+    "تم اضافة المعاملة الخاصة بـ SAMPLE SHOP S 00 على بطاقتكم المنتهية بـ 0000 بقيمة EGP 300.00 بتاريخ 07-12-2026";
+  const sentOut =
+    "يرجى العلم انه تم تنفيذ تحويل لحظي بمبلغ 250.00 جم من حسابك المنتهي بـ ********0000 برقم مرجعي 0a0b0c0d بتاريخ 06-12-2026 10:15 للمزيد، برجاء الاتصال بـ 00000";
+  const received =
+    "يرجى العلم انه تم تنفيذ تحويل لحظي بمبلغ 300.00 جم إلى حسابك المنتهي بـ ********0000 من SAMPLE FRIEND NAME برقم مرجعي a0b0c0d1 بتاريخ 05-12-2026 14:30 للمزيد، برجاء الاتصال بـ 00000";
+  const olderSent =
+    "يرجى العلم أنه تم خصم مبلغ EGP 75.00 من حساب ********0000 عبر شبكة المدفوعات اللحظية (IPN) من SAMPLE OWNER NAME بتاريخ 04-12-2026 09:00 إلى SAMPLE PERSON برقم مرجعي ABC0D1 للمزيد، يرجي الاتصال بـ 00000.";
+  const company =
+    "عميلنا العزيز لقد تم تحويل مبلغ EGP9000.00 على حسابكم لدينا من SAMPLE COMPANY";
+  const declined =
+    "تم رفض المعاملة على بطاقتك المنتهية بـ **0000 من SAMPLE SHOP بقيمة 500.00 EGP لعدم كفاية الرصيد. الرصيد المتاح 10.00 EGP";
+  const offer =
+    "اشتري الآن من CIB بقيمة 1000 جنيه عند التاجر. تُطبَّق الشروط والأحكام. رقم ت.ض. 000-000-000";
+
+  it.each([
+    [bought, "expense", 1120.5, "2026-12-09", "SAMPLE CAFE AND BAKERY", "Food"],
+    [atm, "expense", 2000, "2026-12-08", "ATM withdrawal", "Cash"],
+    [refund, "income", 45.5, "2026-12-20", "Uber", "Transport"],
+    [shopRefund, "income", 300, "2026-12-07", "SAMPLE SHOP S 00", "Other"],
+    [sentOut, "expense", 250, "2026-12-06", "Instant transfer", "Transfers"],
+    [received, "income", 300, "2026-12-05", "SAMPLE FRIEND NAME", "Transfers"],
+    [olderSent, "expense", 75, "2026-12-04", "SAMPLE PERSON", "Transfers"],
+    [company, "income", 9000, "2026-12-20", "SAMPLE COMPANY", "Transfers"],
+  ])("reads %s", (text, type, amount, date, note, category) => {
+    const { found, unread } = parseBankMessages(text, day);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ type, amount, date, note, bank: "CIB" });
+    expect(suggestCategory(found[0], [])).toBe(category);
+    expect(unread).toEqual([]);
+  });
+
+  it("reads them all from one copied chat, without declined ones and offers", () => {
+    const chat = [
+      company, declined, bought, atm, refund, declined, shopRefund, sentOut,
+      offer, received, olderSent,
+    ];
+    for (const list of [chat, [...chat].reverse()]) {
+      const { found, unread } = parseBankMessages(list.join("\n"), day);
+      expect(found).toHaveLength(8);
+      expect(unread).toEqual([]);
+    }
+  });
+
+  it("keeps equal transfers with different references apart", () => {
+    const second = sentOut.replace("0a0b0c0d", "0a0b0c0e");
+    expect(parseBankMessages(`${sentOut}\n${second}`).found).toHaveLength(2);
+  });
+
+  it("reports foreign money without mixing it into the next message", () => {
+    const foreign = refund.replace("45.50 EGP", "20.00 USD");
+    const { found, unread } = parseBankMessages(`${foreign}\n${refund}`, day);
+    expect(found).toMatchObject([{ amount: 45.5, note: "Uber" }]);
+    expect(unread).toEqual([foreign]);
+  });
+});
+
 describe("suggestCategory", () => {
   const [item] = parseBankMessages(purchase).found;
 

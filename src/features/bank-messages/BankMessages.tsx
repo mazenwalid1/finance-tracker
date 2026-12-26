@@ -63,7 +63,7 @@ export function BankMessages() {
   return (
     <div>
       <p className="text-sm text-muted">
-        Paste one or more Banque Misr, Al Ahly or Arab Bank messages. They are read on this
+        Paste one or more Banque Misr, Al Ahly, Arab Bank or CIB messages. They are read on this
         device and are not sent anywhere.
       </p>
       <textarea

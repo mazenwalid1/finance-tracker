@@ -23,8 +23,8 @@ export function BankSmsSettings({ bankSms }: { bankSms: BankSms }) {
     <div>
       <p className="text-muted">
         {on
-          ? "On. New Banque Misr, Al Ahly and Arab Bank messages are added each time you open the app."
-          : "Add Banque Misr, Al Ahly and Arab Bank purchases, withdrawals and transfers by themselves each time you open the app. Messages are read on this phone and never sent anywhere."}
+          ? "On. New Banque Misr, Al Ahly, Arab Bank and CIB messages are added each time you open the app."
+          : "Add Banque Misr, Al Ahly, Arab Bank and CIB purchases, withdrawals and transfers by themselves each time you open the app. Messages are read on this phone and never sent anywhere."}
       </p>
 
       {problem && (
@@ -64,7 +64,7 @@ export function BankSmsSettings({ bankSms }: { bankSms: BankSms }) {
 
       {on && !problem && !foundBank && (
         <p className="mt-3 text-sm text-muted">
-          No Banque Misr, Al Ahly or Arab Bank messages found yet. If you have some, open the app's
+          No Banque Misr, Al Ahly, Arab Bank or CIB messages found yet. If you have some, open the app's
           settings and look for "Service SMS" under Other permissions. Xiaomi
           and POCO phones can hide company messages until it is allowed.{" "}
           <button
