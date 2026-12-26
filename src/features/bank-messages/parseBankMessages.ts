@@ -1,3 +1,4 @@
+import { DAY_MS, toLocalIsoDate } from "../../lib/dates";
 import type { Transaction } from "../../types";
 
 /** A transaction found in a bank message. `note` is the shop or the sender. */
@@ -27,8 +28,9 @@ type Pattern = {
 
 const AMOUNT = String.raw`(?<amount>\d[\d,]*(?:\.\d+)?)`;
 
-// Banque Misr. Whitespace is loose because copied messages can wrap.
+// Whitespace is loose because copied messages can wrap.
 const PATTERNS: Pattern[] = [
+  // Banque Misr
   {
     type: "expense",
     regex: new RegExp(
@@ -48,6 +50,29 @@ const PATTERNS: Pattern[] = [
     byReference: true,
     regex: new RegExp(
       String.raw`تم\s+تنفيذ\s+تحويل\s+لحظي\s+من\s+حسابكم\s+رقم\s+\S+\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+[إا]ل[ىي]\s+(?<party>.+?)\s+رقم\s+مرجعي\s+(?<reference>\d+)\s+يوم\s+(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})`,
+      "gs",
+    ),
+  },
+  // National Bank of Egypt (Al Ahly). Its transfers leave out the year.
+  {
+    type: "expense",
+    regex: new RegExp(
+      String.raw`تم\s+خصم\s+EGP\s*${AMOUNT}\s+من\s+بطاقة\s+المدفوعة\s+مقدما\s+رقم\s+\S+\s+عند\s+(?<party>.+?)\s+يوم\s+(?<day>\d{1,2})/(?<month>\d{1,2})/(?<year>\d{2})(?!\d)(?:\s+الساع[ةه]\s+[\d:]+)?(?:\s+المتاح\s+[\d,]+(?:\.\d+)?\s*EGP)?`,
+      "gs",
+    ),
+  },
+  {
+    type: "income",
+    regex: new RegExp(
+      String.raw`تم\s+[إا]ضافة\s+تحويل\s+لحظي\s+لبطاقتكم\s+مسبقة\s+الدفع\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+من\s+(?<party>.+?)\s+رقم\s+مرجعي\s+\d+\s+يوم\s+(?<day>\d{1,2})-(?<month>\d{1,2})(?![\d-])`,
+      "gs",
+    ),
+  },
+  {
+    type: "expense",
+    byReference: true,
+    regex: new RegExp(
+      String.raw`تم\s+تنفيذ\s+تحويل\s+لحظي\s+من\s+بطاقتكم\s+مسبقة\s+الدفع\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+[إا]ل[ىي]\s+(?<party>.+?)\s+رقم\s+مرجعي\s+(?<reference>\d+)\s+يوم\s+(?<day>\d{1,2})-(?<month>\d{1,2})(?![\d-])`,
       "gs",
     ),
   },
@@ -88,16 +113,18 @@ const createTransferId = (reference: string) =>
 
 /**
  * ATM messages repeat the machine name: "ATM1   ATM1" becomes "ATM1".
- * Transfers hide part of the name: "SAMPLE A****" becomes "SAMPLE A".
+ * Transfers hide part of the name: "SAMPLE A*** B****" becomes "SAMPLE A B".
+ * Card machines put their company first: "GEIDEA*SHOP" becomes "SHOP".
  */
 const cleanParty = (party: string) => {
   const name = party
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/^(.+) \1$/, "$1");
+    .replace(/^(.+) \1$/, "$1")
+    .replace(/^GEIDEA\s*\*\s*(?=\p{L})/iu, "");
   if (!name.includes("*")) return name;
   return /\p{L}/u.test(name)
-    ? name.replace(/[\s*]+$/, "")
+    ? name.replace(/\*+(?=\s|$)/g, "").replace(/\s+/g, " ").trim()
     : HIDDEN_NAME;
 };
 
@@ -110,8 +137,27 @@ const toIsoDate = (year: string, month: string, day: string) => {
     : null;
 };
 
-/** Reads any number of pasted messages. Everything stays on the device. */
-export function parseBankMessages(input: string): ParseResult {
+/** The last time this day came before the message was received. */
+const findYear = (month: string, day: string, received: Date) => {
+  // A day of slack, in case the phone's clock or time zone is behind.
+  const latest = toLocalIsoDate(new Date(received.getTime() + DAY_MS));
+  const thisYear = Number(latest.slice(0, 4));
+  // Up to 8 years apart for February 29.
+  for (let year = thisYear; year >= thisYear - 8; year--) {
+    const date = toIsoDate(String(year), month, day);
+    if (date && date <= latest) return date;
+  }
+  return null;
+};
+
+/**
+ * Reads any number of messages. Everything stays on the device.
+ * `received` gives the year when a message has only a day and a month.
+ */
+export function parseBankMessages(
+  input: string,
+  received = new Date(),
+): ParseResult {
   let rest = normalize(input);
   const found = new Map<string, BankTransaction>();
 
@@ -119,7 +165,10 @@ export function parseBankMessages(input: string): ParseResult {
     rest = rest.replace(regex, (message: string, ...args: unknown[]) => {
       const groups = args.at(-1) as Record<string, string>;
       const amount = Number(groups.amount.replaceAll(",", ""));
-      const date = toIsoDate(groups.year, groups.month, groups.day);
+      const { year, month, day } = groups;
+      const date = year
+        ? toIsoDate(year.length === 2 ? `20${year}` : year, month, day)
+        : findYear(month, day, received);
       // Leave it in the text so it is reported as unread.
       if (!date || !(amount > 0)) return message;
 

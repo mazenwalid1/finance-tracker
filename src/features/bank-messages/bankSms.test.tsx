@@ -61,6 +61,13 @@ describe("readBankSms", () => {
     ).toMatchObject({ senders: ["BANK"], unread: [messages[0]] });
   });
 
+  it("uses the date an SMS arrived when it has no year", () => {
+    const text =
+      "تم إضافة تحويل لحظي لبطاقتكم مسبقة الدفع بمبلغ 60.00 جم من SAMPLE رقم مرجعي 300000000001 يوم 24-12 الساعة 19:30";
+    const old = { ...sms("BANK", text), date: new Date(2024, 11, 24).getTime() };
+    expect(readBankSms([old], [], []).added[0].date).toBe("2024-12-24");
+  });
+
   it("matches a cancellation to its transfer", () => {
     const [transfer, cancellation] = [sms("BANK", SENT), sms("BANK", CANCELLED)];
     expect(readBankSms([transfer, cancellation], [], [])).toMatchObject({
