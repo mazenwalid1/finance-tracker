@@ -19,6 +19,7 @@ vi.mock("@capacitor/core", async (original) => ({
 }));
 vi.mock("@capacitor/app", () => ({
   App: {
+    getInfo: async () => ({ version: "1.0.42" }),
     addListener: async (event: string, listener: () => void) => {
       if (event === "resume") phone.resume = listener;
       return { remove: async () => {} };
@@ -163,6 +164,11 @@ describe("bank messages in the app", () => {
     await act(async () => phone.resume());
     await waitFor(() => expect(saved()).toEqual([]));
     expect(screen.getByText("Removed 1 cancelled")).toBeInTheDocument();
+  });
+
+  it("shows the app version in Settings", async () => {
+    await turnOn();
+    expect(await screen.findByText(/You have version 1\.0\.42/)).toBeVisible();
   });
 
   it("explains a missing permission", async () => {

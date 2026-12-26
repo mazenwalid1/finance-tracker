@@ -1,3 +1,4 @@
+import { AppVersion } from "../components/AppVersion";
 import { DataBackup } from "../components/DataBackup";
 import { Section } from "../components/Section";
 import { ThemeSelect } from "../components/ThemeSelect";
@@ -19,6 +20,11 @@ export function SettingsView({ bankSms }: { bankSms: BankSms }) {
       <Section title="Backup">
         <DataBackup />
       </Section>
+      {bankSms.available && (
+        <Section title="App version">
+          <AppVersion />
+        </Section>
+      )}
     </div>
   );
 }
