@@ -133,7 +133,7 @@ export function Activity({
               aria-hidden="true"
               className="shrink-0 text-brand"
             />
-            Add bank messages by themselves
+            Add bank messages automatically
             <ChevronRight
               size={20}
               aria-hidden="true"
