@@ -1,3 +1,4 @@
+import { BackupReminder } from "../components/BackupReminder";
 import { Section } from "../components/Section";
 import { TransactionRow } from "../components/TransactionRow";
 import { useTransactions } from "../context/transactions-context";
@@ -74,6 +75,9 @@ export function Home({
         </div>
       ) : (
         <div className="grid gap-x-14 gap-y-10 px-5 py-8 sm:px-8 lg:grid-cols-2 lg:px-0 lg:py-10">
+          <div className="empty:hidden lg:col-span-2">
+            <BackupReminder />
+          </div>
           <Section title="Where it went">
             <CategoryBars
               data={getCategorySpending(transactions, month)}

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Transaction } from "../types";
-import { createBackup, getMissingTransactions, parseBackup } from "./backup";
+import {
+  createBackup,
+  getMissingTransactions,
+  isBackupDue,
+  parseBackup,
+} from "./backup";
 import { createCsv } from "./csv";
 import { formatAxisAmount } from "./format";
 
@@ -78,5 +83,20 @@ describe("formatAxisAmount", () => {
       "1.5K",
       "20K",
     ]);
+  });
+});
+
+describe("isBackupDue", () => {
+  const now = Date.UTC(2026, 5, 30);
+  const daysAgo = (days: number) => now - days * 86_400_000;
+
+  it.each([
+    ["few transactions", null, 0, 9, false],
+    ["never saved", null, 0, 10, true],
+    ["saved recently", daysAgo(29), 0, 10, false],
+    ["saved long ago", daysAgo(31), 0, 10, true],
+    ["asked to wait", null, now + 1, 10, false],
+  ])("%s", (_name, savedAt, snoozedUntil, count, due) => {
+    expect(isBackupDue({ savedAt, snoozedUntil }, count, now)).toBe(due);
   });
 });

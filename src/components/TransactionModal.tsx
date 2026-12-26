@@ -11,6 +11,7 @@ import {
   getCategoriesByUse,
   matchCategory,
 } from "../lib/categories";
+import { toLocalIsoDate } from "../lib/dates";
 import type { Transaction } from "../types";
 
 const schema = z.object({
@@ -23,21 +24,15 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-const today = () => {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
 /** Adds a transaction, or edits `transaction` when it is given. */
 export function TransactionModal({
   transaction,
+  onEdited,
   onDelete,
   onClose,
 }: {
   transaction?: Transaction;
+  onEdited: (before: Transaction, after: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
   onClose: () => void;
 }) {
@@ -56,7 +51,7 @@ export function TransactionModal({
     resolver: zodResolver(schema),
     defaultValues: transaction ?? {
       type: "expense",
-      date: today(),
+      date: toLocalIsoDate(new Date()),
       category: "",
       note: "",
     },
@@ -81,8 +76,13 @@ export function TransactionModal({
       values.category,
     );
 
-    if (transaction) update({ ...values, category, id: transaction.id });
-    else add({ ...values, category });
+    if (transaction) {
+      const edited = { ...values, category, id: transaction.id };
+      update(edited);
+      onEdited(transaction, edited);
+    } else {
+      add({ ...values, category });
+    }
     onClose();
   };
 

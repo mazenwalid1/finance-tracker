@@ -110,11 +110,6 @@ option {
   padding-inline: 0.875rem;
   /* Below 16px, phones zoom in when a field is focused. */
   font-size: 1rem;
-
-  &:focus-visible {
-    outline: 2px solid var(--color-brand);
-    outline-offset: 0;
-  }
 }
 
 @utility field-label {
@@ -158,4 +153,15 @@ option {
   &:hover:not(:disabled) {
     background: var(--color-brand-soft);
   }
+}
+
+/* Outside any layer, so it wins over the general focus outline. */
+.field:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 0;
+}
+
+/* The dialog can take focus when its form is tapped. Its edge is clear enough. */
+dialog:focus-visible {
+  outline: none;
 }

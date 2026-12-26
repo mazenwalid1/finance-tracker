@@ -2,7 +2,7 @@ import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { useEffect, useRef, useState } from "react";
 import { useTransactions } from "../../context/transactions-context";
-import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { useStoredState } from "../../hooks/useStoredState";
 import type { Transaction } from "../../types";
 import { BankSmsPlugin } from "./bankSmsPlugin";
 import { readBankSms, type Sms } from "./readBankSms";
@@ -41,7 +41,7 @@ export type BankSms = ReturnType<typeof useBankSms>;
 export function useBankSms(onChange: (change: BankSmsChange) => void) {
   const available = Capacitor.isNativePlatform();
   const { transactions, restore, remove, storageError } = useTransactions();
-  const { value: settings, setValue: setSettings } = useLocalStorage(
+  const { value: settings, setValue: setSettings } = useStoredState(
     "bank-sms",
     OFF,
     isSettings,

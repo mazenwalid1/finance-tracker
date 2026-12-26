@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
+import { storage } from "../lib/storage";
 
 type StorageState<T> = {
   value: T;
@@ -19,7 +20,7 @@ function readStorage<T>(
   isValid: (value: unknown) => value is T,
 ): StorageState<T> {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = storage.getItem(key);
     if (raw === null) {
       return { value: initial, error: null, canPersist: true, canReset: false };
     }
@@ -48,7 +49,7 @@ function readStorage<T>(
 }
 
 /** `key` also names the data in messages. `initial` and `isValid` must be stable references. */
-export function useLocalStorage<T>(
+export function useStoredState<T>(
   key: string,
   initial: T,
   isValid: (value: unknown) => value is T,
@@ -70,6 +71,17 @@ export function useLocalStorage<T>(
     return () => window.removeEventListener("storage", onStorage);
   }, [key, initial, isValid]);
 
+  // Android saves in the background, so a failure is known later.
+  const onSaveFailed = () => {
+    const nextState = {
+      ...stateRef.current,
+      error: "Changes could not be saved to this device.",
+      canReset: false,
+    };
+    stateRef.current = nextState;
+    setState(nextState);
+  };
+
   const setValue: Dispatch<SetStateAction<T>> = (nextValue) => {
     const current = stateRef.current;
     const value =
@@ -83,7 +95,7 @@ export function useLocalStorage<T>(
 
     if (current.canPersist) {
       try {
-        localStorage.setItem(key, JSON.stringify(value));
+        void storage.setItem(key, JSON.stringify(value))?.catch(onSaveFailed);
         if (!current.canReset) nextState = { ...nextState, error: null };
       } catch {
         nextState = {
@@ -102,7 +114,7 @@ export function useLocalStorage<T>(
     const current = stateRef.current;
 
     try {
-      localStorage.removeItem(key);
+      void storage.removeItem(key)?.catch(onSaveFailed);
       let nextState: StorageState<T> = {
         ...current,
         error: null,
@@ -110,7 +122,9 @@ export function useLocalStorage<T>(
         canReset: false,
       };
       try {
-        localStorage.setItem(key, JSON.stringify(current.value));
+        void storage
+          .setItem(key, JSON.stringify(current.value))
+          ?.catch(onSaveFailed);
       } catch {
         nextState = {
           ...nextState,
