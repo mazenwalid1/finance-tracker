@@ -1,4 +1,4 @@
-import { Download, MessageSquareText, Search } from "lucide-react";
+import { ChevronRight, Download, MessageSquareText, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { TransactionRow } from "../components/TransactionRow";
 import { useTransactions } from "../context/transactions-context";
@@ -117,47 +117,50 @@ export function Activity({
 
   return (
     <div className="px-5 py-6 sm:px-8 lg:px-0 lg:py-4">
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Activity</h1>
-        <button
-          type="button"
-          onClick={exportCsv}
-          disabled={filtered.length === 0}
-          className="btn btn-quiet"
-        >
-          <Download size={18} aria-hidden="true" />
-          Export CSV
-        </button>
-      </div>
-      {exportMessage && (
-        <p
-          role={exportMessage.error ? "alert" : "status"}
-          className={`mb-4 text-sm ${exportMessage.error ? "text-expense-ink" : "text-muted"}`}
-        >
-          {exportMessage.text}
-        </p>
-      )}
+      <h1 className="mb-5 text-3xl font-semibold">Activity</h1>
 
       <UnreadBankSms bankSms={bankSms} />
 
-      <details
-        className="mb-6 rounded-2xl bg-brand-soft"
-        open={bankOpen}
-        onToggle={(event) => setBankOpen(event.currentTarget.open)}
-      >
-        <summary className="flex min-h-14 list-none items-center gap-3 rounded-2xl px-4 font-medium [&::-webkit-details-marker]:hidden">
-          <MessageSquareText
-            size={22}
-            strokeWidth={1.75}
-            aria-hidden="true"
-            className="text-brand"
-          />
-          Add from bank messages
-        </summary>
-        <div className="px-4 pb-4">
-          <BankMessages />
-        </div>
-      </details>
+      {bankSms.available ? (
+        !bankSms.on && (
+          <a
+            href="#settings"
+            className="mb-6 flex min-h-14 items-center gap-3 rounded-2xl bg-brand-soft px-4 py-2 font-medium"
+          >
+            <MessageSquareText
+              size={22}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="shrink-0 text-brand"
+            />
+            Add bank messages by themselves
+            <ChevronRight
+              size={20}
+              aria-hidden="true"
+              className="ml-auto shrink-0 text-brand"
+            />
+          </a>
+        )
+      ) : (
+        <details
+          className="mb-6 rounded-2xl bg-brand-soft"
+          open={bankOpen}
+          onToggle={(event) => setBankOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-14 list-none items-center gap-3 rounded-2xl px-4 font-medium [&::-webkit-details-marker]:hidden">
+            <MessageSquareText
+              size={22}
+              strokeWidth={1.75}
+              aria-hidden="true"
+              className="text-brand"
+            />
+            Add from bank messages
+          </summary>
+          <div className="px-4 pb-4">
+            <BankMessages />
+          </div>
+        </details>
+      )}
 
       {transactions.length === 0 ? (
         <p className="py-6 text-muted">
@@ -193,7 +196,7 @@ export function Activity({
                     type="button"
                     aria-pressed={type === value}
                     onClick={() => setType(value)}
-                    className="min-h-9 flex-1 rounded-lg px-4 text-sm whitespace-nowrap text-muted aria-pressed:bg-surface aria-pressed:font-medium aria-pressed:text-ink aria-pressed:shadow-sm"
+                    className="min-h-11 flex-1 rounded-lg px-4 text-sm whitespace-nowrap text-muted aria-pressed:bg-surface aria-pressed:font-medium aria-pressed:text-ink aria-pressed:shadow-sm"
                   >
                     {label}
                   </button>
@@ -204,7 +207,7 @@ export function Activity({
               open={filtersOpen}
               onToggle={(event) => setFiltersOpen(event.currentTarget.open)}
             >
-              <summary className="w-fit py-2 text-sm font-medium text-brand">
+              <summary className="w-fit py-3 text-sm font-medium text-brand">
                 Category and dates
               </summary>
               <div className="grid grid-cols-1 gap-3 pt-1 pb-2 sm:grid-cols-3">
@@ -269,8 +272,26 @@ export function Activity({
                 Clear filters
               </button>
             )}
+            {filtered.length > 0 && (
+              <button
+                type="button"
+                onClick={exportCsv}
+                className="ml-auto flex min-h-11 items-center gap-1.5 font-medium text-brand"
+              >
+                <Download size={16} aria-hidden="true" />
+                Export CSV
+              </button>
+            )}
           </div>
 
+          {exportMessage && (
+            <p
+              role={exportMessage.error ? "alert" : "status"}
+              className={`mb-4 text-sm ${exportMessage.error ? "text-expense-ink" : "text-muted"}`}
+            >
+              {exportMessage.text}
+            </p>
+          )}
           {filtered.length === 0 && (
             <p className="py-6 text-muted">
               No transactions match these filters.

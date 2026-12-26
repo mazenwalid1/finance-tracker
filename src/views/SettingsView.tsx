@@ -2,6 +2,7 @@ import { AppVersion } from "../components/AppVersion";
 import { DataBackup } from "../components/DataBackup";
 import { Section } from "../components/Section";
 import { ThemeSelect } from "../components/ThemeSelect";
+import { BankMessages } from "../features/bank-messages/BankMessages";
 import { BankSmsSettings } from "../features/bank-messages/BankSmsSettings";
 import type { BankSms } from "../features/bank-messages/useBankSms";
 
@@ -12,6 +13,12 @@ export function SettingsView({ bankSms }: { bankSms: BankSms }) {
       {bankSms.available && (
         <Section title="Bank messages">
           <BankSmsSettings bankSms={bankSms} />
+          <details className="mt-3">
+            <summary className="w-fit py-3 text-sm font-medium text-brand">
+              Paste a message instead
+            </summary>
+            <BankMessages />
+          </details>
         </Section>
       )}
       <Section title="Theme">

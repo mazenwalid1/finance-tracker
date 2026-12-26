@@ -8,13 +8,14 @@ import { getMonthKey } from "./features/analytics/utils/financeCalculations";
 import { getSameShop } from "./features/bank-messages/suggestCategory";
 import { useBankSms } from "./features/bank-messages/useBankSms";
 import { Budgets } from "./features/budgets/Budgets";
+import { BudgetSheet } from "./features/budgets/BudgetSheet";
 import { PersonSheet } from "./features/people/PersonSheet";
 import { usePeople } from "./features/people/people-context";
 import { useBudgets } from "./features/budgets/budgets-context";
 import { useAndroid } from "./hooks/useAndroid";
 import { useTopBar } from "./hooks/useTopBar";
 import { useView } from "./hooks/useView";
-import type { Transaction } from "./types";
+import type { Budget, Transaction } from "./types";
 import { Activity, type ActivityFilter } from "./views/Activity";
 import { Home } from "./views/Home";
 import { SettingsView } from "./views/SettingsView";
@@ -45,6 +46,9 @@ export default function App() {
   const [month, setMonth] = useState(() => getMonthKey(new Date()));
   /** The dialog is closed, adding ("new"), or editing a transaction. */
   const [dialog, setDialog] = useState<Transaction | "new" | null>(null);
+  const [budgetDialog, setBudgetDialog] = useState<Budget | "new" | null>(
+    null,
+  );
   /** One of the names of the open person. Their id can change. */
   const [personName, setPersonName] = useState<string | null>(null);
   const person = personName === null ? undefined : findByName(personName);
@@ -63,9 +67,11 @@ export default function App() {
     darkTop: topBar !== "page",
     onBack: dialog
       ? () => setDialog(null)
-      : person
-        ? () => setPersonName(null)
-        : null,
+      : budgetDialog
+        ? () => setBudgetDialog(null)
+        : person
+          ? () => setPersonName(null)
+          : null,
   });
 
   const closeToast = useCallback(() => setToast(null), []);
@@ -158,12 +164,8 @@ export default function App() {
             <Budgets
               month={month}
               onMonthChange={setMonth}
-              onRemove={(budget) => {
-                removeBudget(budget.category);
-                showToast(`Removed ${budget.category} budget`, "Undo", () =>
-                  restoreBudgets([budget]),
-                );
-              }}
+              onAdd={() => setBudgetDialog("new")}
+              onEdit={setBudgetDialog}
             />
           )}
           {view === "trends" && (
@@ -185,6 +187,19 @@ export default function App() {
           month={month}
           onEdit={setDialog}
           onClose={() => setPersonName(null)}
+        />
+      )}
+      {budgetDialog && (
+        <BudgetSheet
+          budget={budgetDialog === "new" ? undefined : budgetDialog}
+          onRemove={(budget) => {
+            removeBudget(budget.category);
+            showToast(`Removed ${budget.category} budget`, "Undo", () =>
+              restoreBudgets([budget]),
+            );
+            setBudgetDialog(null);
+          }}
+          onClose={() => setBudgetDialog(null)}
         />
       )}
       {dialog && (
