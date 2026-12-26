@@ -1,5 +1,9 @@
 import type { Transaction } from "../../types";
-import type { BankTransaction } from "./parseBankMessages";
+import {
+  HIDDEN_NAME,
+  TRANSFER_ID,
+  type BankTransaction,
+} from "./parseBankMessages";
 
 const KEYWORDS: [RegExp, string][] = [
   [/\bATM/i, "Cash"],
@@ -15,13 +19,16 @@ const key = (note = "") => note.trim().toLocaleLowerCase();
 
 /** Your last choice for the same shop or sender, then a guess from its name. */
 export const suggestCategory = (
-  { type, note }: BankTransaction,
+  { id, type, note }: BankTransaction,
   transactions: Transaction[],
 ) => {
+  // Hidden names can be different people, so they say nothing about each other.
+  if (note === HIDDEN_NAME) return "Transfers";
+
   const last = transactions
     .filter((item) => item.type === type && key(item.note) === key(note))
     .sort((a, b) => b.date.localeCompare(a.date))[0];
   if (last) return last.category;
-  if (type === "income") return "Transfers";
+  if (type === "income" || id.startsWith(TRANSFER_ID)) return "Transfers";
   return KEYWORDS.find(([pattern]) => pattern.test(note))?.[1] ?? "Other";
 };

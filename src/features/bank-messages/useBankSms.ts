@@ -33,12 +33,14 @@ const isSettings = (value: unknown): value is Settings => {
   );
 };
 
+export type BankSmsChange = { added: Transaction[]; removed: Transaction[] };
+
 export type BankSms = ReturnType<typeof useBankSms>;
 
 /** Adds transactions from bank SMS each time the app opens. */
-export function useBankSms(onAdded: (added: Transaction[]) => void) {
+export function useBankSms(onChange: (change: BankSmsChange) => void) {
   const available = Capacitor.isNativePlatform();
-  const { transactions, restore, storageError } = useTransactions();
+  const { transactions, restore, remove, storageError } = useTransactions();
   const { value: settings, setValue: setSettings } = useLocalStorage(
     "bank-sms",
     OFF,
@@ -47,7 +49,7 @@ export function useBankSms(onAdded: (added: Transaction[]) => void) {
   const [problem, setProblem] = useState<"permission" | "read" | null>(null);
   const busy = useRef(false);
 
-  const check = async ({ on, since }: { on: boolean; since: number }) => {
+  const check = async ({ on, since, senders, unread }: Settings) => {
     // Without working storage, checked messages would be lost.
     if (!available || !on || busy.current || storageError) return;
     busy.current = true;
@@ -57,24 +59,30 @@ export function useBankSms(onAdded: (added: Transaction[]) => void) {
         setProblem("permission");
         return;
       }
-      const { messages } = await BankSmsPlugin.getMessages({ since });
+      const { messages: received } = await BankSmsPlugin.getMessages({ since });
+      // An app update may be able to read messages that waited until now.
+      const messages = [...unread, ...received];
       setProblem(null);
       if (messages.length === 0) return;
 
       const result = readBankSms(
         messages,
         latest.current.transactions,
-        settings.senders,
+        senders,
       );
-      if (result.added.length > 0) {
-        latest.current.restore(result.added);
-        latest.current.onAdded(result.added);
+      const { added, removed } = result;
+      if (added.length > 0) latest.current.restore(added);
+      if (removed.length > 0) {
+        latest.current.remove(...removed.map(({ id }) => id));
+      }
+      if (added.length + removed.length > 0) {
+        latest.current.onChange({ added, removed });
       }
       setSettings((prev) => ({
         ...prev,
-        since: messages.at(-1)!.date,
+        since: received.at(-1)?.date ?? prev.since,
         senders: result.senders,
-        unread: [...prev.unread, ...result.unread],
+        unread: result.unread,
       }));
     } catch (error) {
       console.error("Failed to read bank messages.", error);
@@ -84,9 +92,23 @@ export function useBankSms(onAdded: (added: Transaction[]) => void) {
     }
   };
 
-  const latest = useRef({ transactions, restore, onAdded, check, settings });
+  const latest = useRef({
+    transactions,
+    restore,
+    remove,
+    onChange,
+    check,
+    settings,
+  });
   useEffect(() => {
-    latest.current = { transactions, restore, onAdded, check, settings };
+    latest.current = {
+      transactions,
+      restore,
+      remove,
+      onChange,
+      check,
+      settings,
+    };
   });
 
   useEffect(() => {
@@ -110,8 +132,9 @@ export function useBankSms(onAdded: (added: Transaction[]) => void) {
         setProblem("permission");
         return;
       }
-      setSettings((prev) => ({ ...prev, on: true, since, unread: [] }));
-      await check({ on: true, since });
+      const next = { ...settings, on: true, since, unread: [] };
+      setSettings(next);
+      await check(next);
     },
     turnOff: () => {
       setProblem(null);

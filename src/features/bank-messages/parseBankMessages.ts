@@ -5,8 +5,15 @@ export type BankTransaction = Omit<Transaction, "category" | "note"> & {
   note: string;
 };
 
+/** Marks sent transfers. */
+export const TRANSFER_ID = "transfer-";
+/** The note when the bank hides the whole name. */
+export const HIDDEN_NAME = "Instant transfer";
+
 export type ParseResult = {
   found: BankTransaction[];
+  /** Ids of sent transfers that the bank cancelled. */
+  cancelled: string[];
   /** Lines that mention money but match no known format. */
   unread: string[];
 };
@@ -14,6 +21,8 @@ export type ParseResult = {
 type Pattern = {
   type: Transaction["type"];
   regex: RegExp;
+  /** Gives the id from the reference number, so a cancellation can find it. */
+  byReference?: boolean;
 };
 
 const AMOUNT = String.raw`(?<amount>\d[\d,]*(?:\.\d+)?)`;
@@ -34,7 +43,18 @@ const PATTERNS: Pattern[] = [
       "gs",
     ),
   },
+  {
+    type: "expense",
+    byReference: true,
+    regex: new RegExp(
+      String.raw`تم\s+تنفيذ\s+تحويل\s+لحظي\s+من\s+حسابكم\s+رقم\s+\S+\s+بمبلغ\s+${AMOUNT}\s*(?:جم|جنيه)\s+[إا]ل[ىي]\s+(?<party>.+?)\s+رقم\s+مرجعي\s+(?<reference>\d+)\s+يوم\s+(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})`,
+      "gs",
+    ),
+  },
 ];
+
+const CANCELLED =
+  /تم\s+[إا]لغاء\s+تحويل\s+مبلغ\s+من\s+حساب\s+رقم\s+\S+\s+بمبلغ\s+[\d,.]+\s*(?:جم|جنيه)\s+رقم\s+مرجعي\s+(\d+)/g;
 
 const MONEY =
   /(?:\b(?:EGP|USD|EUR|GBP|SAR|AED)\b|جم|جنيه)\s*\d|\d\s*(?:\b(?:EGP|USD|EUR|GBP|SAR|AED)\b|(?:EGP|USD|EUR|GBP|SAR|AED)\b|جم|جنيه)|debited|credited/i;
@@ -63,9 +83,23 @@ const createId = (message: string) => {
   return `sms-${(4294967296 * (2097151 & b) + (a >>> 0)).toString(36)}`;
 };
 
-/** ATM messages repeat the machine name: "ATM1   ATM1" becomes "ATM1". */
-const cleanParty = (party: string) =>
-  party.replace(/\s+/g, " ").trim().replace(/^(.+) \1$/, "$1");
+const createTransferId = (reference: string) =>
+  `${TRANSFER_ID}${createId(reference)}`;
+
+/**
+ * ATM messages repeat the machine name: "ATM1   ATM1" becomes "ATM1".
+ * Transfers hide part of the name: "SAMPLE A****" becomes "SAMPLE A".
+ */
+const cleanParty = (party: string) => {
+  const name = party
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^(.+) \1$/, "$1");
+  if (!name.includes("*")) return name;
+  return /\p{L}/u.test(name)
+    ? name.replace(/[\s*]+$/, "")
+    : HIDDEN_NAME;
+};
 
 const toIsoDate = (year: string, month: string, day: string) => {
   const iso = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
@@ -81,7 +115,7 @@ export function parseBankMessages(input: string): ParseResult {
   let rest = normalize(input);
   const found = new Map<string, BankTransaction>();
 
-  PATTERNS.forEach(({ type, regex }) => {
+  PATTERNS.forEach(({ type, regex, byReference }) => {
     rest = rest.replace(regex, (message: string, ...args: unknown[]) => {
       const groups = args.at(-1) as Record<string, string>;
       const amount = Number(groups.amount.replaceAll(",", ""));
@@ -89,7 +123,9 @@ export function parseBankMessages(input: string): ParseResult {
       // Leave it in the text so it is reported as unread.
       if (!date || !(amount > 0)) return message;
 
-      const id = createId(message);
+      const id = byReference
+        ? createTransferId(groups.reference)
+        : createId(message);
       found.set(id, {
         id,
         type,
@@ -101,7 +137,16 @@ export function parseBankMessages(input: string): ParseResult {
     });
   });
 
+  const cancelled: string[] = [];
+  rest = rest.replace(CANCELLED, (_message, reference: string) => {
+    const id = createTransferId(reference);
+    cancelled.push(id);
+    found.delete(id);
+    return "";
+  });
+
   return {
+    cancelled,
     found: [...found.values()].sort((a, b) => b.date.localeCompare(a.date)),
     unread: rest
       .split("\n")

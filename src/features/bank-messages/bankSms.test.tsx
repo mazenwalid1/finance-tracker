@@ -45,6 +45,11 @@ const purchase = (amount: string, date: number, sender = "BANK"): Sms => ({
 });
 const sms = (sender: string, text: string): Sms => ({ sender, text, date: 1 });
 
+const SENT =
+  "تم تنفيذ تحويل لحظي من حسابكم رقم xxx0000 بمبلغ 140 جم إلى SAMPLE A**** رقم مرجعي 200000000001 يوم 2026-03-10 الساعه 23:59";
+const CANCELLED =
+  "تم إلغاء تحويل مبلغ من حساب رقم xxx0000 بمبلغ 140 جم رقم مرجعي 200000000001 يوم 2026-03-10 الساعه 23:59 من خلال شبكة التحويل اللحظي";
+
 describe("readBankSms", () => {
   it("reports unread messages only from senders known to be a bank", () => {
     const unknown = "Your account was debited 50 EGP";
@@ -54,6 +59,17 @@ describe("readBankSms", () => {
     expect(
       readBankSms([...messages, purchase("10", 2)], [], []),
     ).toMatchObject({ senders: ["BANK"], unread: [messages[0]] });
+  });
+
+  it("matches a cancellation to its transfer", () => {
+    const [transfer, cancellation] = [sms("BANK", SENT), sms("BANK", CANCELLED)];
+    expect(readBankSms([transfer, cancellation], [], [])).toMatchObject({
+      added: [],
+      removed: [],
+      unread: [],
+    });
+    const { added } = readBankSms([transfer], [], []);
+    expect(readBankSms([cancellation], added, []).removed).toEqual(added);
   });
 
   it("never keeps a one-time code", () => {
@@ -111,6 +127,35 @@ describe("bank messages in the app", () => {
     expect(saved()).toEqual([]);
     await act(async () => phone.resume());
     expect(saved()).toEqual([]);
+  });
+
+  it("reads waiting messages again after an update", async () => {
+    localStorage.setItem(
+      "bank-sms",
+      JSON.stringify({
+        on: true,
+        since: now.getTime(),
+        senders: ["BANK"],
+        unread: [sms("BANK", SENT), sms("BANK", "debited 5 EGP")],
+      }),
+    );
+    renderApp();
+    await waitFor(() => expect(saved()).toMatchObject([{ amount: 140 }]));
+    await waitFor(() =>
+      expect(
+        JSON.parse(localStorage.getItem("bank-sms")!).unread,
+      ).toMatchObject([{ text: "debited 5 EGP" }]),
+    );
+  });
+
+  it("removes a saved transfer once the bank cancels it", async () => {
+    phone.inbox = [{ ...sms("BANK", SENT), date: now.getTime() }];
+    await turnOn();
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    phone.inbox.push({ ...sms("BANK", CANCELLED), date: now.getTime() + 1 });
+    await act(async () => phone.resume());
+    await waitFor(() => expect(saved()).toEqual([]));
+    expect(screen.getByText("Removed 1 cancelled")).toBeInTheDocument();
   });
 
   it("explains a missing permission", async () => {

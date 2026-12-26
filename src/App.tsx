@@ -5,7 +5,10 @@ import { TransactionModal } from "./components/TransactionModal";
 import { UndoToast } from "./components/UndoToast";
 import { useTransactions } from "./context/transactions-context";
 import { getMonthKey } from "./features/analytics/utils/financeCalculations";
-import { useBankSms } from "./features/bank-messages/useBankSms";
+import {
+  useBankSms,
+  type BankSmsChange,
+} from "./features/bank-messages/useBankSms";
 import { Budgets } from "./features/budgets/Budgets";
 import { useAndroid } from "./hooks/useAndroid";
 import { useView } from "./hooks/useView";
@@ -27,7 +30,7 @@ export default function App() {
   /** The dialog is closed, adding ("new"), or editing a transaction. */
   const [dialog, setDialog] = useState<Transaction | "new" | null>(null);
   const [deleted, setDeleted] = useState<Transaction | null>(null);
-  const [imported, setImported] = useState<Transaction[]>([]);
+  const [imported, setImported] = useState<BankSmsChange | null>(null);
   const [filter, setFilter] = useState<ActivityFilter | null>(null);
 
   useEffect(() => {
@@ -44,13 +47,13 @@ export default function App() {
     onBack: dialog ? () => setDialog(null) : null,
   });
 
-  const bankSms = useBankSms((added) => {
+  const bankSms = useBankSms((change) => {
     setDeleted(null);
-    setImported(added);
+    setImported(change);
   });
 
   const closeToast = useCallback(() => setDeleted(null), []);
-  const closeImported = useCallback(() => setImported([]), []);
+  const closeImported = useCallback(() => setImported(null), []);
 
   return (
     <>
@@ -104,20 +107,28 @@ export default function App() {
           transaction={dialog === "new" ? undefined : dialog}
           onDelete={(transaction) => {
             remove(transaction.id);
-            setImported([]);
+            setImported(null);
             setDeleted(transaction);
             setDialog(null);
           }}
           onClose={() => setDialog(null)}
         />
       )}
-      {imported.length > 0 && (
+      {imported && (
         <UndoToast
-          key={imported[0].id}
-          message={`Added ${imported.length} from bank messages`}
+          key={(imported.added[0] ?? imported.removed[0]).id}
+          message={[
+            imported.added.length > 0 &&
+              `Added ${imported.added.length} from bank messages`,
+            imported.removed.length > 0 &&
+              `Removed ${imported.removed.length} cancelled`,
+          ]
+            .filter(Boolean)
+            .join(". ")}
           onUndo={() => {
-            remove(...imported.map(({ id }) => id));
-            setImported([]);
+            remove(...imported.added.map(({ id }) => id));
+            restore(imported.removed);
+            setImported(null);
           }}
           onClose={closeImported}
         />
