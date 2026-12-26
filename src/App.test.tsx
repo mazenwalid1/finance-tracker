@@ -171,21 +171,26 @@ describe("App", () => {
     renderApp();
 
     open("budgets");
-    const setBudget = async (amount: string) => {
-      await user.type(screen.getByLabelText("Budget category"), "rent");
-      // user-event does not notice form resets, so clear the field first.
+    const setLimit = async (amount: string) => {
       await user.clear(screen.getByLabelText("Monthly limit"));
       await user.type(screen.getByLabelText("Monthly limit"), amount);
       await user.click(screen.getByRole("button", { name: "Save budget" }));
     };
+    const edit = () =>
+      user.click(screen.getByRole("button", { name: "Change Rent budget" }));
 
-    await setBudget("1000");
+    await user.click(screen.getByRole("button", { name: "Add budget" }));
+    await user.type(screen.getByLabelText("Budget category"), "rent");
+    await setLimit("1000");
     expect(await screen.findByText(/100\.00 left/)).toBeVisible();
-    await setBudget("800");
+    await edit();
+    expect(screen.getByLabelText("Monthly limit")).toHaveValue(1000);
+    await setLimit("800");
     expect(await screen.findByText(/100\.00 over/)).toBeVisible();
     expect(screen.getAllByRole("progressbar")).toHaveLength(1);
 
-    await user.click(screen.getByRole("button", { name: "Remove Rent budget" }));
+    await edit();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
