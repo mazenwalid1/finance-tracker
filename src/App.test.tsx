@@ -182,11 +182,14 @@ describe("App", () => {
     await setBudget("1000");
     expect(await screen.findByText(/100\.00 left/)).toBeVisible();
     await setBudget("800");
-    expect(await screen.findByText(/Over budget by .*100\.00/)).toBeVisible();
+    expect(await screen.findByText(/100\.00 over/)).toBeVisible();
     expect(screen.getAllByRole("progressbar")).toHaveLength(1);
 
     await user.click(screen.getByRole("button", { name: "Remove Rent budget" }));
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText(/100\.00 over/)).toBeVisible();
   });
 
   it("adds pasted bank messages once, with the chosen category", async () => {

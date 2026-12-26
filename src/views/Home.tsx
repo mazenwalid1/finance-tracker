@@ -1,23 +1,23 @@
+import type { Ref } from "react";
 import { BackupReminder } from "../components/BackupReminder";
 import { Section } from "../components/Section";
 import { TransactionRow } from "../components/TransactionRow";
 import { useTransactions } from "../context/transactions-context";
 import { CategoryBars } from "../features/analytics/components/CategoryBars";
-import { FinancialInsights } from "../features/analytics/components/FinancialInsights";
 import { MonthHero } from "../features/analytics/components/MonthHero";
-import { SixMonths } from "../features/analytics/components/SixMonths";
 import {
   getCategorySpending,
   getComparison,
-  getFinancialInsights,
-  getLastSixMonths,
   getMonthKey,
   getMonthOptions,
-  getTotalBalance,
 } from "../features/analytics/utils/financeCalculations";
 import { BudgetRow } from "../features/budgets/BudgetRow";
 import { getBudgetStatuses } from "../features/budgets/budgetCalculations";
-import { LookingAhead } from "../features/forecast/LookingAhead";
+import {
+  getBudgetWarnings,
+  getForecast,
+  getPace,
+} from "../features/forecast/forecast";
 import { useBudgets } from "../features/budgets/budgets-context";
 import { PeopleSection } from "../features/people/PeopleSection";
 import { usePeople } from "../features/people/people-context";
@@ -27,7 +27,12 @@ import type { Transaction } from "../types";
 const link =
   "-mr-2 flex min-h-11 items-center rounded-xl px-2 font-medium text-brand hover:bg-sunk";
 
+const CATEGORIES = 5;
+const BUDGETS = 3;
+const RECENT = 3;
+
 export function Home({
+  heroRef,
   month,
   onMonthChange,
   onAdd,
@@ -35,6 +40,7 @@ export function Home({
   onCategory,
   onPerson,
 }: {
+  heroRef: Ref<HTMLElement>;
   month: string;
   onMonthChange: (month: string) => void;
   onAdd: () => void;
@@ -47,21 +53,35 @@ export function Home({
   const { isCounted } = usePeople();
   const counted = transactions.filter(isCounted);
 
-  const insights = getFinancialInsights(counted, month);
   const budgetStatuses = getBudgetStatuses(budgets, counted, month);
-  const topBudgets = budgetStatuses.slice(0, 3);
   const today = toLocalIsoDate(new Date());
+  const pace = today.startsWith(month) ? getPace(counted, today) : null;
+  const warnings = pace && getBudgetWarnings(budgetStatuses, today, pace);
+  // Every budget with a warning, then the most used ones.
+  const topBudgets = [
+    ...budgetStatuses.filter(({ category }) => warnings?.has(category)),
+    ...budgetStatuses.filter(({ category }) => !warnings?.has(category)),
+  ].slice(0, Math.max(BUDGETS, warnings?.size ?? 0));
+  const categories = getCategorySpending(counted, month);
   const recent = [...transactions]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 5);
+    .slice(0, RECENT);
 
   return (
     <>
       <MonthHero
+        ref={heroRef}
         month={month}
         months={getMonthOptions(transactions, getMonthKey(new Date()))}
         onMonthChange={onMonthChange}
-        balance={getTotalBalance(counted)}
+        outlook={
+          pace && pace.daysLeft > 0 && transactions.length > 0
+            ? {
+                monthEnd: pace.monthEnd,
+                forecast: getForecast(counted, today, pace),
+              }
+            : undefined
+        }
         income={getComparison(counted, month, "income")}
         expenses={getComparison(counted, month, "expenses")}
         savings={getComparison(counted, month, "savings")}
@@ -85,34 +105,55 @@ export function Home({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-x-14 gap-y-10 px-5 py-8 sm:px-8 lg:grid-cols-2 lg:px-0 lg:py-10">
+          <Section
+            title="Budgets"
+            action={
+              <a href="#budgets" className={link}>
+                {topBudgets.length > 0 ? "Manage" : "Set one"}
+              </a>
+            }
+          >
+            {topBudgets.length > 0 ? (
+              <ul className="space-y-5">
+                {topBudgets.map((budget) => (
+                  <BudgetRow
+                    key={budget.category}
+                    budget={budget}
+                    note={warnings?.get(budget.category)}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted">
+                Set a monthly limit to see how much is left.
+              </p>
+            )}
+          </Section>
+
+          <Section
+            title="Where it went"
+            action={
+              <a href="#trends" className={link}>
+                Trends
+              </a>
+            }
+          >
+            <CategoryBars
+              data={categories.slice(0, CATEGORIES)}
+              onSelect={onCategory}
+            />
+            {categories.length > CATEGORIES && (
+              <a href="#trends" className={`${link} -ml-2 w-fit`}>
+                Show all {categories.length}
+              </a>
+            )}
+          </Section>
+
           <div className="empty:hidden lg:col-span-2">
             <BackupReminder />
           </div>
-          {today.startsWith(month) && (
-            <div className="empty:hidden lg:col-span-2">
-              <LookingAhead
-                transactions={counted}
-                budgets={budgetStatuses}
-                today={today}
-              />
-            </div>
-          )}
-          <Section title="Where it went">
-            <CategoryBars
-              data={getCategorySpending(counted, month)}
-              onSelect={onCategory}
-            />
-          </Section>
 
           <PeopleSection month={month} onPerson={onPerson} />
-
-          <Section title="Last six months">
-            <SixMonths
-              data={getLastSixMonths(counted, month)}
-              month={month}
-              onSelect={onMonthChange}
-            />
-          </Section>
 
           <Section
             title="Recent"
@@ -134,34 +175,6 @@ export function Home({
             </ul>
           </Section>
 
-          <div className="space-y-10">
-            <Section
-              title="Budgets"
-              action={
-                <a href="#budgets" className={link}>
-                  {topBudgets.length > 0 ? "Manage" : "Set one"}
-                </a>
-              }
-            >
-              {topBudgets.length > 0 ? (
-                <ul className="space-y-5">
-                  {topBudgets.map((budget) => (
-                    <BudgetRow key={budget.category} budget={budget} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted">
-                  Set a monthly limit to see how much is left.
-                </p>
-              )}
-            </Section>
-
-            {insights.length > 0 && (
-              <Section title="Worth knowing">
-                <FinancialInsights insights={insights} />
-              </Section>
-            )}
-          </div>
         </div>
       )}
     </>

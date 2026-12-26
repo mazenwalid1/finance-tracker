@@ -3,7 +3,6 @@ import { sumMoney } from "../../../lib/money";
 import type { Transaction } from "../../../types";
 import type {
   CategorySpending,
-  FinancialInsight,
   MonthComparison,
   MonthlySeriesPoint,
   MonthSummary,
@@ -121,66 +120,4 @@ export const getCategorySpending = (
       return { category, amount, percentage: (amount / total) * 100 };
     })
     .sort((a, b) => b.amount - a.amount);
-};
-
-export const getFinancialInsights = (
-  transactions: Transaction[],
-  monthKey: string,
-): FinancialInsight[] => {
-  const insights: FinancialInsight[] = [];
-  const current = getMonthSummary(transactions, monthKey);
-  const previous = getMonthSummary(transactions, shiftMonth(monthKey, -1));
-
-  if (previous.expenses > 0 && current.expenses > 0) {
-    const change = getPercentChange(current.expenses, previous.expenses);
-    if (change !== null && Math.round(change) === 0) {
-      insights.push({
-        id: "expense-change",
-        title: "Steady spending",
-        detail: "Your expenses were about the same as last month.",
-        tone: "neutral",
-      });
-    } else if (change !== null) {
-      const increased = change > 0;
-      insights.push({
-        id: "expense-change",
-        title: `Spending is ${increased ? "up" : "down"} ${Math.abs(change).toFixed(0)}%`,
-        detail: "Compared with last month.",
-        tone: increased ? "negative" : "positive",
-      });
-    }
-  }
-
-  const categories = getCategorySpending(transactions, monthKey);
-  if (categories.length > 0) {
-    insights.push({
-      id: "top-category",
-      title: `Most went to ${categories[0].category}`,
-      detail: `${categories[0].percentage.toFixed(0)}% of what you spent this month.`,
-      tone: "neutral",
-    });
-  }
-
-  if (current.income > 0) {
-    const savingsRate = (current.savings / current.income) * 100;
-    if (current.savings > 0) {
-      insights.push({
-        id: "savings-rate",
-        title: `You kept ${savingsRate.toFixed(0)}%`,
-        detail: "Of what came in this month.",
-        tone: "positive",
-      });
-    }
-  }
-
-  if (current.expenses > current.income) {
-    insights.push({
-      id: "overspending",
-      title: "Expenses exceeded income",
-      detail: "Your spending this month was higher than your income.",
-      tone: "negative",
-    });
-  }
-
-  return insights;
 };

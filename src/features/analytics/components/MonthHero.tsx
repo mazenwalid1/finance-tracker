@@ -1,7 +1,9 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { Ref } from "react";
 import { Khayamiya } from "../../../components/Khayamiya";
 import { Money } from "../../../components/Money";
-import { formatMoney, formatMonth } from "../../../lib/format";
+import { formatDate, formatMoney, formatMonth } from "../../../lib/format";
+import { formatAbout, type Forecast } from "../../forecast/forecast";
 import type { MonthComparison } from "../types/analytics.types";
 
 const describeChange = ({ percentChange }: MonthComparison) => {
@@ -14,20 +16,26 @@ const describeChange = ({ percentChange }: MonthComparison) => {
 const stepButton =
   "flex size-11 items-center justify-center rounded-xl hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent";
 
+/** What this month is heading for. `forecast` is null while it is too early. */
+export type Outlook = { monthEnd: string; forecast: Forecast | null };
+
 export function MonthHero({
+  ref,
   month,
   months,
   onMonthChange,
-  balance,
+  outlook,
   income,
   expenses,
   savings,
 }: {
+  ref?: Ref<HTMLElement>;
   month: string;
   /** Newest first. */
   months: string[];
   onMonthChange: (month: string) => void;
-  balance: number;
+  /** Only for the current month. */
+  outlook?: Outlook;
   income: MonthComparison;
   expenses: MonthComparison;
   savings: MonthComparison;
@@ -41,6 +49,7 @@ export function MonthHero({
 
   return (
     <section
+      ref={ref}
       aria-label="Month summary"
       className="relative overflow-hidden bg-hero text-white lg:rounded-3xl"
     >
@@ -102,21 +111,32 @@ export function MonthHero({
 
         <dl className="mt-6 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
           {[
-            ["Came in", income.current, describeChange(income)],
-            ["Spent", expenses.current, describeChange(expenses)],
-            ["All-time balance", balance, "Everything you have added"],
-          ].map(([label, value, detail], position) => (
-            <div
-              key={label}
-              className={position === 2 ? "col-span-2 sm:col-span-1" : ""}
-            >
+            ["Came in", formatMoney(income.current), describeChange(income)],
+            ["Spent", formatMoney(expenses.current), describeChange(expenses)],
+          ].map(([label, value, detail]) => (
+            <div key={label}>
               <dt className="text-sm text-hero-soft">{label}</dt>
-              <dd className="mt-0.5 text-lg font-medium">
-                {formatMoney(Number(value))}
-              </dd>
+              <dd className="mt-0.5 text-lg font-medium">{value}</dd>
               <dd className="text-[13px] text-hero-soft">{detail}</dd>
             </div>
           ))}
+          {outlook && (
+            <div className="col-span-2 sm:col-span-1">
+              <dt className="text-sm text-hero-soft">
+                Likely spent by {formatDate(outlook.monthEnd)}
+              </dt>
+              <dd className="mt-0.5 text-lg font-medium">
+                {outlook.forecast
+                  ? `About ${formatAbout(outlook.forecast.total)}`
+                  : "Too early to say"}
+              </dd>
+              <dd className="text-[13px] text-hero-soft">
+                {outlook.forecast
+                  ? `${formatAbout(outlook.forecast.perDay)} a day${outlook.forecast.once > 0 ? ", with big payments counted once" : ""}`
+                  : "Needs a week and five everyday payments"}
+              </dd>
+            </div>
+          )}
         </dl>
       </div>
     </section>

@@ -7,7 +7,7 @@ import { sumMoney } from "../../lib/money";
 import { getPeopleMonth, type PersonMonth } from "./people";
 import { usePeople } from "./people-context";
 
-const SHOWN = 5;
+const SHOWN = 3;
 
 function PeopleList({
   title,

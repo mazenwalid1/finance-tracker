@@ -21,10 +21,3 @@ export type CategorySpending = {
   amount: number;
   percentage: number;
 };
-
-export type FinancialInsight = {
-  id: string;
-  title: string;
-  detail: string;
-  tone: "positive" | "negative" | "neutral";
-};
