@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { getMonthKey } from "../features/analytics/utils/financeCalculations";
 
 const VIEWS = ["home", "activity", "budgets", "trends", "settings"] as const;
 export type View = (typeof VIEWS)[number];
@@ -48,8 +47,11 @@ const readRoute = (month: string) => {
  * The current screen, month and opened category or bank. Each change is a step in the
  * browser's history, so Back undoes the last one.
  */
-export function useRoute(closeDialog: (() => void) | null) {
-  const [route, setRoute] = useState(() => readRoute(getMonthKey(new Date())));
+export function useRoute(
+  closeDialog: (() => void) | null,
+  currentMonth: string,
+) {
+  const [route, setRoute] = useState(() => readRoute(currentMonth));
   const scrolled = useRef(new Map<string, number>());
   const latest = useRef({ route, closeDialog });
   useEffect(() => {
@@ -99,6 +101,12 @@ export function useRoute(closeDialog: (() => void) | null) {
     setMonth: (month: string) => {
       if (month === route.month) return;
       push(newEntry(month, route.filter), `#${route.view}`, window.scrollY);
+    },
+    /** Changes the month without a step to go back to. */
+    replaceMonth: (month: string) => {
+      const { key, filter } = route;
+      window.history.replaceState({ key, month, filter }, "");
+      setRoute({ ...route, month });
     },
     openActivity: (filter: ActivityFilter) =>
       push(newEntry(route.month, filter), "#activity", 0),

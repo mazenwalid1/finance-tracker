@@ -7,6 +7,8 @@ import { getBudgetStatuses } from "./budgetCalculations";
 import { toLocalIsoDate } from "../../lib/dates";
 import type { Budget } from "../../types";
 import { getBudgetWarnings, getPace } from "../forecast/forecast";
+import { useMonthStart } from "../month-start/month-start-context";
+import { MonthDates } from "../month-start/MonthDates";
 import { usePeople } from "../people/people-context";
 import { useBudgets } from "./budgets-context";
 
@@ -23,6 +25,7 @@ export function Budgets({
 }) {
   const { transactions } = useTransactions();
   const { isCounted } = usePeople();
+  const { startDay, currentMonth } = useMonthStart();
   const {
     budgets,
     storageError,
@@ -30,16 +33,19 @@ export function Budgets({
     clearUnreadableStorage,
   } = useBudgets();
   const counted = transactions.filter(isCounted);
-  const statuses = getBudgetStatuses(budgets, counted, month);
+  const statuses = getBudgetStatuses(budgets, counted, month, startDay);
   const today = toLocalIsoDate(new Date());
-  const warnings = today.startsWith(month)
-    ? getBudgetWarnings(statuses, today, getPace(counted, today))
+  const warnings = month === currentMonth
+    ? getBudgetWarnings(statuses, today, getPace(counted, today, startDay))
     : undefined;
   return (
     <div className="px-5 py-6 sm:px-8 lg:px-0 lg:py-4">
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Budgets</h1>
-        <MonthSelect month={month} onChange={onMonthChange} />
+      <div className="mb-6">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-semibold">Budgets</h1>
+          <MonthSelect month={month} onChange={onMonthChange} />
+        </div>
+        <MonthDates month={month} className="mt-1 text-right text-muted" />
       </div>
 
       {storageError && (

@@ -1,5 +1,6 @@
 import { categoryKey } from "../../../lib/categories";
 import { sumMoney } from "../../../lib/money";
+import { getMonthOf, shiftMonth } from "../../../lib/months";
 import type { Transaction } from "../../../types";
 import type {
   CategorySpending,
@@ -8,26 +9,13 @@ import type {
   MonthSummary,
 } from "../types/analytics.types";
 
-export const getMonthKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-export const getSelectedMonthDate = (monthKey: string) => {
-  const [year, month] = monthKey.split("-").map(Number);
-  return new Date(year, month - 1, 1);
-};
-
-export const shiftMonth = (monthKey: string, offset: number) => {
-  const date = getSelectedMonthDate(monthKey);
-  date.setMonth(date.getMonth() + offset);
-  return getMonthKey(date);
-};
-
 export const getMonthSummary = (
   transactions: Transaction[],
   monthKey: string,
+  startDay = 1,
 ): MonthSummary => {
-  const monthTransactions = transactions.filter((transaction) =>
-    transaction.date.startsWith(monthKey),
+  const monthTransactions = transactions.filter(
+    ({ date }) => getMonthOf(date, startDay) === monthKey,
   );
   const total = (type: Transaction["type"]) =>
     sumMoney(
@@ -52,12 +40,13 @@ export const getTotalBalance = (transactions: Transaction[]) =>
 export const getMonthOptions = (
   transactions: Transaction[],
   currentMonth: string,
+  startDay = 1,
 ) => {
   const months = new Set(
     Array.from({ length: 24 }, (_, index) => shiftMonth(currentMonth, -index)),
   );
   transactions.forEach(({ date }) => {
-    if (/^\d{4}-\d{2}-/.test(date)) months.add(date.slice(0, 7));
+    if (/^\d{4}-\d{2}-/.test(date)) months.add(getMonthOf(date, startDay));
   });
   return [...months].sort().reverse();
 };
@@ -71,21 +60,17 @@ export const getComparison = (
   transactions: Transaction[],
   monthKey: string,
   kind: "income" | "expenses" | "savings",
+  startDay = 1,
 ): MonthComparison => {
-  const currentSummary = getMonthSummary(transactions, monthKey);
+  const currentSummary = getMonthSummary(transactions, monthKey, startDay);
   const previousSummary = getMonthSummary(
     transactions,
     shiftMonth(monthKey, -1),
+    startDay,
   );
   const current = currentSummary[kind];
   const previous = previousSummary[kind];
   return { current, previous, percentChange: getPercentChange(current, previous) };
-};
-
-/** The date of a month's last day. */
-export const getMonthEnd = (monthKey: string) => {
-  const [year, month] = monthKey.split("-").map(Number);
-  return `${monthKey}-${new Date(year, month, 0).getDate()}`;
 };
 
 /**
@@ -103,21 +88,23 @@ export const getChartEnd = (monthKey: string, currentMonth: string) => {
 export const getLastSixMonths = (
   transactions: Transaction[],
   endMonthKey: string,
+  startDay = 1,
 ): MonthlySeriesPoint[] =>
   Array.from({ length: 6 }, (_, index) => {
     const month = shiftMonth(endMonthKey, index - 5);
-    const summary = getMonthSummary(transactions, month);
+    const summary = getMonthSummary(transactions, month, startDay);
     return { month, income: summary.income, expenses: summary.expenses };
   });
 
 export const getCategorySpending = (
   transactions: Transaction[],
   monthKey?: string,
+  startDay = 1,
 ): CategorySpending[] => {
   const expenseTransactions = transactions.filter(
     (transaction) =>
       transaction.type === "expense" &&
-      (!monthKey || transaction.date.startsWith(monthKey)),
+      (!monthKey || getMonthOf(transaction.date, startDay) === monthKey),
   );
   const groups = new Map<string, { category: string; amounts: number[] }>();
 

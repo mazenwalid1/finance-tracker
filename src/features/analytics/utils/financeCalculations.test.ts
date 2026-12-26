@@ -3,15 +3,14 @@ import type { Transaction } from "../../../types";
 import {
   getCategorySpending,
   getChartEnd,
-  getMonthEnd,
   getComparison,
   getLastSixMonths,
   getMonthOptions,
   getMonthSummary,
   getPercentChange,
   getTotalBalance,
-  shiftMonth,
 } from "./financeCalculations";
+import { shiftMonth } from "../../../lib/months";
 
 let nextId = 0;
 const tx = (
@@ -60,12 +59,6 @@ describe("summaries", () => {
       "2026-02",
     ]);
     expect(series[5]).toEqual({ month: "2026-02", income: 1000, expenses: 400 });
-  });
-
-  it("finds the last day of a month", () => {
-    expect(["2026-02", "2028-02", "2026-04", "2026-12"].map(getMonthEnd)).toEqual(
-      ["2026-02-28", "2028-02-29", "2026-04-30", "2026-12-31"],
-    );
   });
 
   it("keeps the chart still for every month it shows", () => {

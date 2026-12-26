@@ -1,5 +1,6 @@
 import { useTransactions } from "../context/transactions-context";
 import { usePeople } from "../features/people/people-context";
+import { useMonthStart } from "../features/month-start/month-start-context";
 import { useBudgets } from "../features/budgets/budgets-context";
 import {
   createBackup,
@@ -16,6 +17,7 @@ export function useBackup() {
   const { transactions } = useTransactions();
   const { budgets } = useBudgets();
   const { saved: people } = usePeople();
+  const { startDay } = useMonthStart();
   const { value: status, setValue: setStatus } = useStoredState(
     "backup-status",
     NEVER_BACKED_UP,
@@ -31,7 +33,10 @@ export function useBackup() {
       const now = new Date();
       const saved = await downloadFile(
         `finance-tracker-backup-${toLocalIsoDate(now)}.json`,
-        createBackup({ transactions, budgets, people }, now),
+        createBackup(
+          { transactions, budgets, people, monthStart: startDay },
+          now,
+        ),
         "application/json",
       );
       if (saved) setStatus({ savedAt: now.getTime(), snoozedUntil: 0 });

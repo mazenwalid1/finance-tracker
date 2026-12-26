@@ -1,7 +1,8 @@
 import { categoryKey } from "../../lib/categories";
-import { DAY_MS, toLocalIsoDate } from "../../lib/dates";
+import { DAY_MS } from "../../lib/dates";
 import { formatDate, formatMoney } from "../../lib/format";
 import { sumMoney } from "../../lib/money";
+import { getMonthOf, getMonthRange } from "../../lib/months";
 import type { Transaction } from "../../types";
 import type { BudgetStatus } from "../budgets/budgetCalculations";
 
@@ -21,11 +22,6 @@ const toDay = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
 const addDays = (iso: string, days: number) =>
   new Date((toDay(iso) + days) * DAY_MS).toISOString().slice(0, 10);
 
-const getMonthEnd = (iso: string) => {
-  const [year, month] = iso.split("-").map(Number);
-  return toLocalIsoDate(new Date(year, month, 0));
-};
-
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
@@ -35,6 +31,7 @@ const median = (values: number[]) => {
 };
 
 export type Pace = {
+  monthStart: string;
   monthEnd: string;
   /** Days after today. */
   daysLeft: number;
@@ -45,15 +42,21 @@ export type Pace = {
 };
 
 /** How this month's spending has gone up to `today`. */
-export function getPace(transactions: Transaction[], today: string): Pace {
-  const month = today.slice(0, 7);
-  const monthEnd = getMonthEnd(today);
+export function getPace(
+  transactions: Transaction[],
+  today: string,
+  startDay = 1,
+): Pace {
+  const { from: monthStart, to: monthEnd } = getMonthRange(
+    getMonthOf(today, startDay),
+    startDay,
+  );
   // Someone who started on the 20th did not spend nothing until then.
   const start = transactions.reduce(
     (first, { date }) => (date < first ? date : first),
     today,
   );
-  const firstDay = start > `${month}-01` ? start : `${month}-01`;
+  const firstDay = start > monthStart ? start : monthStart;
 
   const past = transactions.filter(
     ({ type, date }) => type === "expense" && date <= today,
@@ -64,11 +67,12 @@ export function getPace(transactions: Transaction[], today: string): Pace {
   const limit = usual.length > 0 ? median(usual) * BIG : 0;
 
   return {
+    monthStart,
     monthEnd,
     daysLeft: toDay(monthEnd) - toDay(today),
     days: toDay(today) - toDay(firstDay) + 1,
     everyday: past.filter(
-      ({ date, amount }) => date.startsWith(month) && amount <= limit,
+      ({ date, amount }) => date >= monthStart && amount <= limit,
     ),
   };
 }
@@ -83,15 +87,14 @@ export type Forecast = {
 /** This month's likely spending, or null when it is too early to say. */
 export function getForecast(
   transactions: Transaction[],
-  today: string,
   pace: Pace,
 ): Forecast | null {
-  const { days, daysLeft, everyday } = pace;
+  const { monthStart, monthEnd, days, daysLeft, everyday } = pace;
   if (days < MIN_DAYS || everyday.length < MIN_PAYMENTS) return null;
-  const month = today.slice(0, 7);
   const spent = sum(
     transactions.filter(
-      ({ type, date }) => type === "expense" && date.startsWith(month),
+      ({ type, date }) => 
+        type === "expense" && date >= monthStart && date <= monthEnd,
     ),
   );
   const usual = sum(everyday);

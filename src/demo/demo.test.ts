@@ -25,7 +25,7 @@ describe("demo data", () => {
   it("is enough for a forecast later in the month", () => {
     const list = getDemoTransactions(DAYS[0]);
     const today = toLocalIsoDate(DAYS[0]);
-    expect(getForecast(list, today, getPace(list, today))).not.toBeNull();
+    expect(getForecast(list, getPace(list, today))).not.toBeNull();
   });
 
   it("has sample messages the app can read", () => {

@@ -68,6 +68,18 @@ describe("backup", () => {
   });
 });
 
+describe("month start in backups", () => {
+  const empty = { transactions: [], budgets: [], people: [] };
+
+  it("is kept, and checked", () => {
+    const backup = { ...empty, monthStart: 29 };
+    expect(parseBackup(createBackup(backup))).toEqual(backup);
+    expect(() =>
+      parseBackup(createBackup({ ...empty, monthStart: 40 })),
+    ).toThrow("damaged settings");
+  });
+});
+
 describe("createCsv", () => {
   it("quotes text and disarms formulas", () => {
     const csv = createCsv([{ ...transaction, note: '=SUM(A1) "x"', bank: "Arab Bank" }]);

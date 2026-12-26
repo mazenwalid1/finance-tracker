@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../../App";
 import { TransactionsProvider } from "../../context/TransactionsContext";
 import { BudgetsProvider } from "../budgets/BudgetsProvider";
+import { MonthStartProvider } from "../month-start/MonthStartProvider";
 import { PeopleProvider } from "../people/PeopleProvider";
 import type { Transaction } from "../../types";
 import { readBankSms, type Sms } from "./readBankSms";
@@ -98,7 +99,7 @@ describe("bank messages in the app", () => {
       <TransactionsProvider>
         <PeopleProvider>
           <BudgetsProvider>
-            <App />
+            <MonthStartProvider><App /></MonthStartProvider>
           </BudgetsProvider>
         </PeopleProvider>
       </TransactionsProvider>,

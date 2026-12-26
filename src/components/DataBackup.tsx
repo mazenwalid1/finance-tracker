@@ -3,6 +3,7 @@ import { useTransactions } from "../context/transactions-context";
 import { getMissingBudgets } from "../features/budgets/budgetCalculations";
 import { useBudgets } from "../features/budgets/budgets-context";
 import { getMissingPeople } from "../features/people/people";
+import { useMonthStart } from "../features/month-start/month-start-context";
 import { usePeople } from "../features/people/people-context";
 import { useBackup } from "../hooks/useBackup";
 import { getMissingTransactions, parseBackup } from "../lib/backup";
@@ -12,7 +13,12 @@ import { formatDate } from "../lib/format";
 const count = (n: number, noun: string) =>
   n === 0 ? "" : `${n} ${noun}${n === 1 ? "" : "s"}`;
 
-export function DataBackup() {
+export function DataBackup({
+  onMonthStart,
+}: {
+  onMonthStart: (day: number) => void;
+}) {
+  const { startDay } = useMonthStart();
   const { transactions, restore } = useTransactions();
   const { budgets, restore: restoreBudgets } = useBudgets();
   const { saved: people, restore: restorePeople } = usePeople();
@@ -42,6 +48,9 @@ export function DataBackup() {
 
     try {
       const backup = parseBackup(await file.text());
+      // Like the rest, it only fills in what was not set here.
+      const newStart =
+        startDay === 1 && (backup.monthStart ?? 1) > 1 && backup.monthStart;
       const restored = [
         count(
           getMissingTransactions(transactions, backup.transactions).length,
@@ -50,10 +59,12 @@ export function DataBackup() {
         count(getMissingBudgets(budgets, backup.budgets).length, "budget"),
         getMissingPeople(people, backup.people).length > 0 &&
           "your choices for people",
+        newStart && "the day your month starts",
       ].filter(Boolean);
       restore(backup.transactions);
       restoreBudgets(backup.budgets);
       restorePeople(backup.people);
+      if (newStart) onMonthStart(newStart);
       setMessage({
         text:
           restored.length === 0

@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Section } from "../../components/Section";
 import { formatMoney } from "../../lib/format";
 import type { Transaction } from "../../types";
+import { useMonthStart } from "../month-start/month-start-context";
 import { bankLabel, getBankMonths, getBanks } from "./banks";
 
 /** Each bank's month. Hidden unless you have more than one bank. */
@@ -15,8 +16,9 @@ export function BanksSection({
   month: string;
   onBank: (bank: string) => void;
 }) {
+  const { startDay } = useMonthStart();
   if (getBanks(transactions).length === 0) return null;
-  const banks = getBankMonths(transactions, month);
+  const banks = getBankMonths(transactions, month, startDay);
 
   return (
     <Section title="Banks">

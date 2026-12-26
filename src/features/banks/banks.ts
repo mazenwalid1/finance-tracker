@@ -1,4 +1,5 @@
 import { sumMoney } from "../../lib/money";
+import { getMonthOf } from "../../lib/months";
 import type { Transaction } from "../../types";
 
 /** Stands for transactions without a bank, such as ones added by hand. */
@@ -21,8 +22,11 @@ export type BankMonth = { bank: string; income: number; expenses: number };
 export const getBankMonths = (
   transactions: Transaction[],
   month: string,
+  startDay = 1,
 ): BankMonth[] => {
-  const items = transactions.filter(({ date }) => date.startsWith(month));
+  const items = transactions.filter(
+    ({ date }) => getMonthOf(date, startDay) === month,
+  );
   return [...getBanks(transactions), NO_BANK].flatMap((bank) => {
     const own = items.filter((item) => isFromBank(item, bank));
     if (own.length === 0) return [];

@@ -4,6 +4,7 @@ import { StorageAlert } from "../../components/StorageAlert";
 import { useTransactions } from "../../context/transactions-context";
 import { formatMoney } from "../../lib/format";
 import { sumMoney } from "../../lib/money";
+import { useMonthStart } from "../month-start/month-start-context";
 import { getPeopleMonth, type PersonMonth } from "./people";
 import { usePeople } from "./people-context";
 
@@ -94,8 +95,9 @@ export function PeopleSection({
     canResetStorage,
     clearUnreadableStorage,
   } = usePeople();
+  const { startDay } = useMonthStart();
   if (people.length === 0) return null;
-  const items = getPeopleMonth(transactions, personOf, month);
+  const items = getPeopleMonth(transactions, personOf, month, startDay);
 
   return (
     <Section title="People">

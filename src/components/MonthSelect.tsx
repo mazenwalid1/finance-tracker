@@ -1,8 +1,6 @@
 import { useTransactions } from "../context/transactions-context";
-import {
-  getMonthKey,
-  getMonthOptions,
-} from "../features/analytics/utils/financeCalculations";
+import { getMonthOptions } from "../features/analytics/utils/financeCalculations";
+import { useMonthStart } from "../features/month-start/month-start-context";
 import { formatMonth } from "../lib/format";
 
 export function MonthSelect({
@@ -13,6 +11,7 @@ export function MonthSelect({
   onChange: (month: string) => void;
 }) {
   const { transactions } = useTransactions();
+  const { startDay, currentMonth } = useMonthStart();
 
   return (
     <select
@@ -21,7 +20,7 @@ export function MonthSelect({
       onChange={(event) => onChange(event.target.value)}
       className="field w-auto!"
     >
-      {getMonthOptions(transactions, getMonthKey(new Date())).map((item) => (
+      {getMonthOptions(transactions, currentMonth, startDay).map((item) => (
         <option key={item} value={item}>
           {formatMonth(item)}
         </option>

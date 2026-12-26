@@ -26,7 +26,7 @@ const daily = (amount: number, last: number) =>
   Array.from({ length: last }, (_, index) => tx(amount, day(index + 1)));
 
 const forecast = (transactions: Transaction[], today: string) =>
-  getForecast(transactions, today, getPace(transactions, today));
+  getForecast(transactions, getPace(transactions, today));
 
 describe("getForecast", () => {
   it("continues the everyday pace to the end of the month", () => {

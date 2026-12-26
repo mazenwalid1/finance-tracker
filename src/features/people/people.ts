@@ -1,4 +1,5 @@
 import { sumMoney } from "../../lib/money";
+import { getMonthOf } from "../../lib/months";
 import type { Person, Transaction } from "../../types";
 import {
   cleanParty,
@@ -152,10 +153,11 @@ export function getPeopleMonth(
   transactions: Transaction[],
   personOf: (transaction: Transaction) => ResolvedPerson | undefined,
   month: string,
+  startDay = 1,
 ): PersonMonth[] {
   const groups = new Map<ResolvedPerson, Transaction[]>();
   transactions.forEach((transaction) => {
-    if (!transaction.date.startsWith(month)) return;
+    if (getMonthOf(transaction.date, startDay) !== month) return;
     const person = personOf(transaction);
     if (!person) return;
     const group = groups.get(person);

@@ -8,9 +8,10 @@ import {
   getCategorySpending,
   getChartEnd,
   getLastSixMonths,
-  getMonthKey,
   getTotalBalance,
 } from "../features/analytics/utils/financeCalculations";
+import { useMonthStart } from "../features/month-start/month-start-context";
+import { MonthDates } from "../features/month-start/MonthDates";
 import { usePeople } from "../features/people/people-context";
 import { formatMoney, formatMonth } from "../lib/format";
 
@@ -26,7 +27,7 @@ export function Trends({
   const { transactions } = useTransactions();
   const { isCounted } = usePeople();
   const counted = transactions.filter(isCounted);
-  const currentMonth = getMonthKey(new Date());
+  const { startDay, currentMonth } = useMonthStart();
   const chartEnd = getChartEnd(month, currentMonth);
 
   return (
@@ -38,9 +39,12 @@ export function Trends({
         <ChevronLeft size={20} aria-hidden="true" />
         Home
       </a>
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold">Trends</h1>
-        <MonthSelect month={month} onChange={onMonthChange} />
+      <div className="mb-6">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-semibold">Trends</h1>
+          <MonthSelect month={month} onChange={onMonthChange} />
+        </div>
+        <MonthDates month={month} className="mt-1 text-right text-muted" />
       </div>
       <div className="grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-2">
         <Section title={
@@ -49,14 +53,14 @@ export function Trends({
               : `Six months to ${formatMonth(chartEnd)}`
           }>
           <SixMonths
-            data={getLastSixMonths(counted, chartEnd)}
+            data={getLastSixMonths(counted, chartEnd, startDay)}
             month={month}
             onSelect={onMonthChange}
           />
         </Section>
         <Section title={`Where it went in ${formatMonth(month)}`}>
           <CategoryBars
-            data={getCategorySpending(counted, month)}
+            data={getCategorySpending(counted, month, startDay)}
             onSelect={onCategory}
           />
         </Section>

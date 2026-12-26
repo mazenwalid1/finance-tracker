@@ -1,9 +1,10 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { TransactionsProvider } from "./context/TransactionsContext";
 import { BudgetsProvider } from "./features/budgets/BudgetsProvider";
+import { MonthStartProvider } from "./features/month-start/MonthStartProvider";
 import { PeopleProvider } from "./features/people/PeopleProvider";
 import { createBackup } from "./lib/backup";
 import { toLocalIsoDate } from "./lib/dates";
@@ -14,7 +15,9 @@ const renderApp = () =>
     <TransactionsProvider>
       <PeopleProvider>
         <BudgetsProvider>
-          <App />
+          <MonthStartProvider>
+            <App />
+          </MonthStartProvider>
         </BudgetsProvider>
       </PeopleProvider>
     </TransactionsProvider>,
@@ -37,6 +40,8 @@ const open = (view: string) =>
 const saved = () => JSON.parse(localStorage.getItem("transactions") ?? "null");
 
 describe("App", () => {
+  afterEach(() => void vi.useRealTimers());
+
   it("adds a transaction and saves it", async () => {
     const user = userEvent.setup();
     renderApp();
@@ -320,6 +325,65 @@ describe("App", () => {
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(stored()).toEqual(data);
+  });
+
+  it("counts a salary from the 29th in the next month everywhere", async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 10, 12), toFake: ["Date"] });
+    const user = userEvent.setup();
+    const text = (element: Element | null) =>
+      element!.textContent!.replace(/\s/g, " ");
+    const summary = () => text(screen.getByLabelText("Month summary"));
+    const section = (title: string) =>
+      text(screen.getByRole("heading", { name: title }).closest("section"));
+    localStorage.setItem(
+      "transactions",
+      JSON.stringify([
+        { ...rent, id: "s", type: "income", amount: 9000, category: "Salary", date: "2026-12-29", bank: "CIB" },
+        { ...rent, id: "a", amount: 40, category: "Food", date: "2026-12-30", bank: "Al Ahly" },
+        { ...rent, id: "b", amount: 500, category: "Food", date: "2026-12-28", bank: "CIB" },
+        { ...rent, id: "p", amount: 70, category: "Transfers", date: "2026-12-31", party: "SAMPLE NAME", bank: "CIB" },
+      ]),
+    );
+    localStorage.setItem(
+      "budgets",
+      JSON.stringify([{ category: "Food", amount: 1000 }]),
+    );
+    renderApp();
+    expect(summary()).toContain("Came inEGP 0.00");
+    expect(summary()).not.toContain("Dec 29");
+
+    open("settings");
+    await user.selectOptions(
+      screen.getByLabelText("My month starts on day"),
+      "29",
+    );
+    expect(screen.getByText(/^Jan 2027 is/)).toHaveTextContent(
+      "Jan 2027 is Dec 29, 2026 to Jan 28.",
+    );
+
+    open("home");
+    expect(summary()).toContain("Dec 29, 2026 to Jan 28");
+    expect(summary()).toContain("Came inEGP 9,000.00");
+    expect(summary()).toContain("SpentEGP 110.00");
+    expect(summary()).toContain("Likely spent by Jan 28");
+    expect(section("Budgets")).toContain("EGP 40.00 of");
+    expect(section("Banks")).toContain("CIBCame inEGP 9,000.00SpentEGP 70.00");
+    expect(section("People")).toContain("SAMPLE NAME");
+
+    await user.click(screen.getByRole("button", { name: /^Food/ }));
+    expect(await screen.findByText(/^1 of 4 shown/)).toBeVisible();
+    expect(screen.getByLabelText("Date from")).toHaveValue("2026-12-29");
+    expect(screen.getByLabelText("Date to")).toHaveValue("2027-01-28");
+
+    open("budgets");
+    expect(text(screen.getByRole("main"))).toContain("EGP 40.00 of");
+    open("trends");
+    expect(
+      screen.getByRole("button", { name: /^Jan 2027: came in/ }),
+    ).toHaveAccessibleName(/9,000\.00, spent.*110\.00/);
+    expect(
+      screen.getByRole("button", { name: /^Dec 2026: came in/ }),
+    ).toHaveAccessibleName(/0\.00, spent.*500\.00/);
   });
 
   it("goes back one step at a time", async () => {

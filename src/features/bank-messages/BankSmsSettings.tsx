@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { getMonthRange, shiftMonth } from "../../lib/months";
+import { useMonthStart } from "../month-start/month-start-context";
 import type { BankSms } from "./useBankSms";
 
 const STARTS = [
@@ -8,15 +10,17 @@ const STARTS = [
   { value: "now", label: "New messages only" },
 ];
 
-const getStart = (value: string, now = new Date()) => {
+const getStart = (value: string, currentMonth: string, startDay: number) => {
   if (value === "all") return 0;
-  if (value === "now") return now.getTime();
-  const months = value === "quarter" ? 2 : 0;
-  return new Date(now.getFullYear(), now.getMonth() - months, 1).getTime();
+  if (value === "now") return Date.now();
+  const month = shiftMonth(currentMonth, value === "quarter" ? -2 : 0);
+  const { from } = getMonthRange(month, startDay);
+  return new Date(`${from}T00:00:00`).getTime();
 };
 
 export function BankSmsSettings({ bankSms }: { bankSms: BankSms }) {
   const { on, problem, foundBank, turnOn, turnOff, openSettings } = bankSms;
+  const { startDay, currentMonth } = useMonthStart();
   const [start, setStart] = useState("month");
 
   return (
@@ -99,7 +103,7 @@ export function BankSmsSettings({ bankSms }: { bankSms: BankSms }) {
           </label>
           <button
             type="button"
-            onClick={() => void turnOn(getStart(start))}
+            onClick={() => void turnOn(getStart(start, currentMonth, startDay))}
             className="btn btn-primary"
           >
             Turn on

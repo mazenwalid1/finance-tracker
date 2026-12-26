@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
 import { BudgetsProvider } from "./features/budgets/BudgetsProvider";
+import { MonthStartProvider } from "./features/month-start/MonthStartProvider";
 import { PeopleProvider } from "./features/people/PeopleProvider";
 import { TransactionsProvider } from "./context/TransactionsContext";
 import { getDemoItems } from "./demo/demoData";
@@ -20,7 +21,9 @@ createRoot(document.getElementById("root")!).render(
     <TransactionsProvider>
       <PeopleProvider>
         <BudgetsProvider>
-          <App />
+          <MonthStartProvider>
+            <App />
+          </MonthStartProvider>
         </BudgetsProvider>
       </PeopleProvider>
     </TransactionsProvider>
