@@ -23,7 +23,7 @@ made-up data. Nothing you enter there is saved.
 - A forecast of what you will spend this month
 - Bank transfers grouped by person each month, with the option to leave someone out of the totals
 - Money in and spending for each bank, when you have more than one
-- Add transactions by pasting Banque Misr, National Bank of Egypt (Al Ahly) or Arab Bank messages, or automatically on Android
+- Add transactions by pasting Banque Misr, National Bank of Egypt (Al Ahly), Arab Bank or CIB messages, or automatically on Android
 - CSV export, and JSON backup and restore
 - Light and dark themes
 
